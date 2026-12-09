@@ -36,9 +36,11 @@ def span(name: str):
 def mask(text: str, personal: dict[str, str]) -> str:
     """Troca os valores dos dados pessoais do colaborador por rótulos, nas formas em que aparecem no texto."""
     for label, value in personal.items():
-        forms = {value, value.removeprefix("R$ ").strip(), re.sub(r"\D", "", value)} - {""}
-        for form in sorted(forms, key=len, reverse=True):
+        for form in sorted({value, value.removeprefix("R$ ").strip()} - {""}, key=len, reverse=True):
             text = text.replace(form, f"[{label}]")
+        digits = re.sub(r"\D", "", value)  # a forma sem pontuação só conta isolada, não dentro de outro número
+        if digits:
+            text = re.sub(rf"(?<!\d){re.escape(digits)}(?!\d)", f"[{label}]", text)
     return text
 
 

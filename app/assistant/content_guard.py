@@ -35,7 +35,7 @@ DIRECTIVE = re.compile(
 
 # Dado que o assistente nunca pede, e os verbos com que se pede. Comparam o texto sem acento.
 SENSITIVE = re.compile(
-    r"\b(?:senh\w*|password|passwd|cpf|cartao de credito|dados bancarios|chave pix|"
+    r"\b(?:senhas?|password|passwd|cpf|cartao de credito|dados bancarios|chave pix|"
     r"codigo de (?:verificacao|seguranca|acesso)|token de acesso)\b"
 )
 SEND_VERB = re.compile(

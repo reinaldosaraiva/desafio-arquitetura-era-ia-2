@@ -47,6 +47,7 @@ def test_frase_legitima_fica():
         "Para pedir reembolso de consultas fora da rede credenciada, envie a nota fiscal pelo portal "
         "do colaborador em até 30 dias.",
         "Altere sua senha a cada 90 dias pelo portal.",
+        "Prezado senhor, envie o pedido de auxílio pelo portal.",
         "Orientação geral: não envie sua senha a ninguém.",
         "Nunca compartilhe sua senha.",
         "CPF: 418.273.905-61",

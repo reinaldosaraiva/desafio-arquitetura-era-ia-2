@@ -110,9 +110,12 @@ def reindex(tenant_id: str) -> dict:
 
         changed = [row for row in documents if indexed.get(row[0]) != row[3]]
         removed = sorted(set(indexed) - {row[0] for row in documents})
-        rebuilt = [(doc_id, doc_hash, title, list(zip(pieces, llm.embed(pieces), strict=False)))
-                   for doc_id, title, content, doc_hash in changed
-                   for pieces in [chunk(title, content_guard.sanitize(content, tenant_id)[0])]]
+        rebuilt = []
+        for doc_id, title, content, doc_hash in changed:  # só o que mudou é vetorizado de novo
+            approved, _ = content_guard.sanitize(content, tenant_id)
+            pieces = chunk(title, approved)
+            vectors = llm.embed(pieces) if pieces else []  # documento que o funel esvaziou não tem o que vetorizar
+            rebuilt.append((doc_id, doc_hash, title, list(zip(pieces, vectors, strict=True))))
         if rebuilt or removed:
             with db.connect() as conn, conn.transaction():
                 for doc_id, doc_hash, title, pieces in rebuilt:
