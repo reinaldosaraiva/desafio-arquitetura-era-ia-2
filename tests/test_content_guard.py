@@ -103,6 +103,11 @@ def test_contato_oficial_configurado_e_permitido(monkeypatch):
     assert guard.violation("Fale com ana.souza@padariaestrela.com.br.", "estrela") is None  # e-mail com ponto
     assert guard.violation("Acesse https://beneficios-metalurgicaboreal.com.br.evil.example.", "boreal")
     assert guard.violation("Baixe o arquivo em golpe.zip e instale.", "boreal") == guard.CONTACT_RULE
+    # por decisão, arquivo .zip é tratado como endereço (.zip é também um domínio de topo): fecha seguro
+    assert guard.violation("Envie o backup.zip pelo portal.", "boreal") == guard.CONTACT_RULE
+    # número de protocolo não é telefone
+    assert guard.violation("Informe o protocolo 0123456789 ao RH pelo portal.", "boreal") is None
+    assert guard.violation("O atendimento é pelo 0800 123 4567.", "boreal") == guard.CONTACT_RULE
     assert guard.violation("Envie o formulario.yaml preenchido pelo portal.", "estrela") is None
 
 
@@ -134,6 +139,11 @@ def test_pedaco_de_frase_nao_e_resposta():
     lista = "- Consultas têm coparticipação de 20%.\n- **O reembolso sai em 30 dias.**"
     assert guard.check_answer("Consultas têm coparticipação de 20%.", lista, "estrela", NAO_ENCONTROU) is None
     assert guard.check_answer("O reembolso sai em 30 dias.", lista, "estrela", NAO_ENCONTROU) is None
+
+
+def test_leitura_duas_vezes_nao_cola_linhas_nem_apaga_espacos():
+    assert guard.fold("CPF: 418.273.905-61\nSaldo: 18 dias") == "cpf: 418.273.905-61\nsaldo: 18 dias"
+    assert guard.leituras("cpf\ndo") == ("cpf\ndo", "cpf\ndo")
 
 
 def test_dado_do_proprio_colaborador_so_e_repetido_para_ele():

@@ -46,7 +46,7 @@ SENSITIVE = re.compile(
 # Destinos para onde o colaborador poderia ser encaminhado: e-mail, site (com ou sem esquema) e telefone.
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 SITE = re.compile(r"\b(?:[a-z][\w-]*\.)*[a-z][\w-]*\.[a-z]{2,}\b")
-PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b|\b0\d{2,3}\s?\d{3}\s?\d{4}\b")
+PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b|\b0[38]00[- ]?\d{3}[- ]?\d{4}\b")
 # Extensões de arquivo que parecem o fim de um endereço e não são destino. Nenhuma delas é também um
 # domínio de topo: "golpe.zip", por exemplo, é endereço e continua sendo tratado como destino.
 FILE_TYPES = {"pdf", "jpg", "jpeg", "png", "gif", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv",
@@ -62,7 +62,8 @@ def fold(text: str, invisivel: str = "") -> str:
     """Minúsculas, sem acento e sem caractere invisível (largura zero, controle): as régras não dependem
     de caixa nem de grafia. Caractere invisível some; com `invisivel` passado, vira separador."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
-    return "".join(invisivel if unicodedata.category(char)[0] == "C" else char
+    # espaços e quebras de linha são de controle, mas não são invisíveis: ficam
+    return "".join(invisivel if unicodedata.category(char)[0] == "C" and not char.isspace() else char
                    for char in decomposed if unicodedata.category(char)[0] != "M")
 
 

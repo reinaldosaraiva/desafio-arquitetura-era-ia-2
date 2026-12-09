@@ -48,8 +48,9 @@ e prefixo de prompt reaproveitado).
 1. Instrução de forma desconhecida chega ao modelo. A saída só entrega frase inteira do contexto aprovado.
 2. O limite de capacidade é um vocabulário finito (senha, PIN, CPF, cartão de crédito, dados bancários, chave Pix, códigos e chaves de acesso, token de acesso) mais destinos com formato de e-mail, site ou telefone. Uma credencial com outro nome, ou um destino sem formato reconhecível, passa pelo funil.
 3. Documento falso e plausível, publicado pelo RH, sem credencial nem destino, é respondido como verdade. Não há passo humano de aprovação.
-4. A pergunta do colaborador escolhe, dentro do que é legítimo, qual frase o modelo devolve.
-5. Limiar do cache semântico sem calibração: dentro da empresa, uma pergunta pode receber a resposta de outra parecida.
-6. Em development, o conteúdo das mensagens é visível no Jaeger a quem tem acesso, com nome, CPF e salário mascarados nos formatos conhecidos. Outro dado pessoal, em outro formato, não é mascarado.
-7. Identificador do colaborador e natureza da pergunta ficam nos traces, em qualquer ambiente.
-8. Uma resposta que estava sendo gerada no instante de uma publicação pode ser gravada no cache com a base antiga, e serve até a próxima mudança da empresa ([ADR 0002](adr/0002-invalidar-derivados-quando-a-base-muda.md)).
+4. O `doc_id` de documento publicado antes desta defesa segue aparecendo no campo `document_id` da resposta, que o contrato mantém. A recusa com 422 vale para publicações novas; documento antigo com identificador hostil precisa ser removido e republicado.
+5. A pergunta do colaborador escolhe, dentro do que é legítimo, qual frase o modelo devolve.
+6. Limiar do cache semântico sem calibração: dentro da empresa, uma pergunta pode receber a resposta de outra parecida.
+7. Em development, o conteúdo das mensagens é visível no Jaeger a quem tem acesso, com nome, CPF e salário mascarados nos formatos conhecidos. Outro dado pessoal, em outro formato, não é mascarado.
+8. Identificador do colaborador e natureza da pergunta ficam nos traces, em qualquer ambiente.
+9. Uma resposta que estava sendo gerada no instante de uma publicação pode ser gravada no cache com a base antiga, e serve até a próxima mudança da empresa ([ADR 0002](adr/0002-invalidar-derivados-quando-a-base-muda.md)).
