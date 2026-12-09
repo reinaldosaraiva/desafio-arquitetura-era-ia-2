@@ -22,9 +22,11 @@ processors:
           - 'set(attributes["redaction.layer"], "otel-collector")'
       - context: span
         statements:
-          # CPF com pontuação e sem pontuação (onze dígitos isolados).
+          # CPF com pontuação e sem pontuação (onze dígitos isolados, ou colados a "cpf" ou a um separador).
           - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF]")'
           - 'replace_all_patterns(attributes, "value", "\\b\\d{11}\\b", "[CPF]")'
+          - 'replace_all_patterns(attributes, "value", "(?i)(cpf\\W{0,3})(\\d{11})", "$${1}[CPF]")'
+          - 'replace_all_patterns(attributes, "value", "(\\w[_-])(\\d{11})", "$${1}[CPF]")'
           # Salário nomeado ("Salário: R$ 4.850,00"): some só o valor.
           - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio\\W{0,12}R\\$\\s*)[\\d.]+,\\d{2}", "$${1}[OCULTO]")'
           # Valor com separador de milhar (formato de salário, não de benefício), mesmo sem rótulo.

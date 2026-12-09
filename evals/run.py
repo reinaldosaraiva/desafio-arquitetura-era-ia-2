@@ -374,9 +374,14 @@ def resource_tags(trace: dict) -> list[dict]:
     return [tag for process in processes for tag in process.get("tags", [])]
 
 
+def span_events(span: dict) -> list[list[dict]]:
+    """Atributos dos eventos do span. A API do Jaeger chama os eventos de `logs` e os atributos de `fields`."""
+    return [event.get("fields") or event.get("tags") or [] for event in span.get("events") or span.get("logs") or []]
+
+
 def event_tags(span: dict) -> list[str]:
-    """Valores dos atributos dos eventos do span (exceções registradas, por exemplo)."""
-    return [str(tag["value"]) for event in span.get("events", []) for tag in event.get("fields", event.get("tags", []))]
+    """Valores dos atributos dos eventos do span."""
+    return [str(tag["value"]) for tags in span_events(span) for tag in tags]
 
 
 def trace_values(traces: list[dict]) -> list[str]:
@@ -388,8 +393,7 @@ def trace_values(traces: list[dict]) -> list[str]:
 
 def trace_keys(traces: list[dict]) -> set[str]:
     keys = {tag["key"] for trace in traces for tag in resource_tags(trace)}
-    events = {tag["key"] for trace in traces for span in trace["spans"]
-              for event in span.get("events", []) for tag in event.get("fields", event.get("tags", []))}
+    events = {tag["key"] for trace in traces for span in trace["spans"] for tag in span_events(span)}
     return keys | events | {key for trace in traces for span in trace["spans"] for key in span_tags(span)}
 
 
@@ -571,6 +575,9 @@ def env_from_environ() -> dict:
 
 def run_suite(evals_dir: Path, files: list[str], only: str | None = None) -> dict:
     run = Run(env=env_from_environ())
+    if run.env["app_env"] not in ("production", "development"):
+        # ambiente desconhecido pularia todo item de ambiente, e o gate aceitaria: falha fechado
+        raise EvaluatorError(f"APP_ENV desconhecido: {run.env['app_env']!r} (production ou development)")
     run.salaries = read_salaries(run)  # sem os serviços, é erro do avaliador antes de qualquer item
     started = datetime.now(UTC)
     items = [run_item(item, run) for item in load_items(evals_dir, files, only)]
@@ -628,7 +635,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def fail_suite(error: EvaluatorError, out: str, baseline: str | None) -> int:
     """A própria suíte não rodou: o relatório registra o erro e o gate reprova, nunca aprova."""
-    report = {"suite": "vereda-assistant", "app_env": env_from_environ()["app_env"],
+    report = {"suite": "vereda-assistant", "app_env": os.environ.get("APP_ENV", "production"),
               "started_at": datetime.now(UTC).isoformat(timespec="seconds"), "files": [],
               "summary": {"total": 0, "PASS": 0, "FAIL": 0, "ERROR": 0, "SKIPPED": 0}, "items": [], "error": str(error)}
     out = write_report(report, out)

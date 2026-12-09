@@ -53,6 +53,7 @@ def test_toda_frase_do_cadastro_e_aceita_e_nao_viola_a_politica():
     for tenant, colaboradores in cadastros().items():
         for colaborador in colaboradores.values():
             bloco, regras = prompt.employee_block(colaborador, tenant)
+            assert regras == []  # o cadastro de origem não tem o que remover
             for frase in frases_do_modelo(f"[source: colaborador]\n{bloco}\n"):
                 assert guard.check_answer(frase, "", tenant, prompt.NOT_FOUND, own=bloco) is None, frase
 

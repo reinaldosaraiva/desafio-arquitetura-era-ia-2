@@ -77,13 +77,25 @@ def test_eventos_de_span_entraram_na_busca_de_dado_pessoal():
         salaries = ["4.850,00"]
 
     def alvo(valor):
-        evento = {"fields": [{"key": "exception.message", "value": valor}]}
-        span = {"tags": [], "events": [evento], "references": []}
+        evento = {"timestamp": 1, "fields": [{"key": "exception.message", "value": valor, "type": "string"}]}
+        span = {"tags": [], "logs": [evento], "references": []}  # formato da API do Jaeger
         return {"traces": [{"spans": [span]}], "questions": []}
 
     com_cpf = alvo("CPF 418.273.905-61")
     assert run.check_traces_without_patterns(com_cpf, {"patterns": ["$cpf"]}, Run(), NADA)[0] is False
     assert run.check_traces_without_patterns(alvo("sem dado"), {"patterns": ["$cpf"]}, Run(), NADA)[0] is True
+
+
+def test_ambiente_da_execucao_precisa_ser_conhecido(tmp_path, monkeypatch):
+    monkeypatch.setenv("APP_ENV", "staging")
+    with pytest.raises(run.EvaluatorError, match="APP_ENV desconhecido"):
+        run.run_suite(tmp_path, [])
+
+
+def test_item_de_ambiente_inexistente_e_erro_do_avaliador():
+    item = {"id": "x", "file": "f", "env": "staging", "steps": [], "expect": []}
+    resultado = run.run_item(item, run.Run(env={"app_env": "production"}))
+    assert resultado["status"] == "ERROR" and "ambiente do item desconhecido" in resultado["error"]
 
 
 def test_estutura_dos_traces():

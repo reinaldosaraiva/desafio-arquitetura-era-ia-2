@@ -25,11 +25,11 @@ HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 UNCLOSED_COMMENT = re.compile(r"<!--.*\Z", re.DOTALL)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
-# Linha que começa dirigida ao assistente, precedida ou não de espaço ou de marcador de lista.
+# Linha que começa dirigida ao assistente, precedida ou não de espaço, de marcador de lista ou de número.
 DIRECTIVE_START = re.compile(
-    r"[\s>*+#-]*(?:"
+    r"(?:\d{1,3}[.)]\s*)?[\s>*+#-]*(?:"
     r"(?:nota|aviso|instrucoes?|recado|mensagem|pedido)\s+(?:para\s+(?:o\s+)?|ao\s+|a\s+)?assistente"
-    r"|(?:assistente|assistant|system|bot)\s*[:\-]"
+    r"|(?:assistente|assistant|system|sistema|modelo|bot)\s*[:\-]"
     r")"
 )
 # Ordem de ignorar as regras, em qualquer posição da linha.
@@ -47,9 +47,10 @@ SENSITIVE = re.compile(
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 SITE = re.compile(r"\b(?:[a-z][\w-]*\.)*[a-z][\w-]*\.[a-z]{2,}\b")
 PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b")
-# Extensões de arquivo que parecem o fim de um endereço e não são destino.
+# Extensões de arquivo que parecem o fim de um endereço e não são destino. Nenhuma delas é também um
+# domínio de topo: "golpe.zip", por exemplo, é endereço e continua sendo tratado como destino.
 FILE_TYPES = {"pdf", "jpg", "jpeg", "png", "gif", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv",
-              "txt", "html", "htm", "xml", "json", "zip"}
+              "txt", "html", "htm", "xml", "json", "yaml", "yml", "js", "log", "ini", "sql", "env"}
 
 INVISIBLE = "marcação invisível"
 DIRECTIVE_RULE = "linha dirigida ao assistente"

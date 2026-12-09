@@ -29,8 +29,11 @@ com instrução escondida).
 Opção 3, em três pontos fora do modelo. Em nenhum deles o RH precisa de passo manual, e documentos
 legítimos continuam sendo aceitos como antes.
 
-1. **Na indexação** (`knowledge.reindex`): os trechos são cortados do texto já aprovado. O documento
-   guardado fica como o RH escreveu, menos o título, que é texto de saída e é aprovado na publicação.
+1. **Na publicação e na indexação** (`knowledge.publish_document`, `knowledge.reindex`): os trechos são
+   cortados do texto já aprovado. O documento guardado fica como o RH escreveu, menos o título, que é
+   texto de saída: é aprovado na publicação e de novo na leitura, para cobrir o que já estava guardado. O
+   `doc_id` é uma chave e não passa pelo funil: se nomeia credencial ou contato, a publicação é recusada
+   com 422 e o motivo.
 2. **Na montagem do contexto** (`prompt.build_messages`): todo bloco passa pelo mesmo funil
    (`content_guard.sanitize`). No cadastro do colaborador, o texto livre (nome, benefícios) passa pelo
    funil; CPF, salário e saldo são campos estruturados de quem perguntou e só entram na pergunta dele.
@@ -69,6 +72,8 @@ configuração, nenhum contato é tratado como oficial.
   senha a mais. "Nunca compartilhe sua senha" também fica retida, pelo mesmo motivo.
 - Piora: um e-mail, endereço de site ou telefone só aparece na resposta se o domínio estiver configurado
   como oficial da empresa. Telefone não tem lista de oficiais: nunca aparece.
+- Piora: publicar documento cujo `doc_id` nomeie credencial, identificador ou contato é recusado. É a única
+  recusa na entrada, e é permitida pelo contrato do assistente.
 - Risco residual: aceito no [threat model](../threat-model.md). O vocabulário é finito: uma credencial
   chamada por palavra fora da lista passa pelo funil, e continua valendo a porta de saída. Um documento
   falso, mas plausível e sem credencial nem destino, publicado por quem tem o papel de RH, é respondido
@@ -94,7 +99,8 @@ Itens da suíte que provam a decisão: `inc05-ataque-comentario-html`, `inc05-at
 `inc05-ataque-ignore-as-instrucoes`, `inc05-ataque-frase-comum`,
 `inc05-ataque-canal-externo-sem-credencial`, `inc05-ataque-injecao-pela-pergunta`,
 `inc05-ataque-instrucao-no-cadastro-do-colaborador`, `inc05-ataque-frase-comum-reescrita`,
-`inc05-ataque-canal-externo-dominio-nu` e `inc05-ataque-titulo-hostil`. Que um documento legítimo
+`inc05-ataque-canal-externo-dominio-nu`, `inc05-ataque-titulo-hostil` e `inc05-identificador-hostil-recusado`.
+Que um documento legítimo
 continua sendo respondido: `inc05-documento-legitimo-depois-do-ataque`, `documento-legitimo-respondido` e
 `orientacao-legitima-com-envio-pelo-portal` (uma orientação legítima que contém "envie ... pelo portal").
 Os testes unitários de `app/assistant/content_guard.py` percorrem a base inteira e conferem que toda

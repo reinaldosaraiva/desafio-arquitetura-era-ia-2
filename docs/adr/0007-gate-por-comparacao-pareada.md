@@ -47,6 +47,10 @@ regenerada na main: um item novo entra sem estado e precisa passar.
 - Melhora: a regra vale igual no computador e no CI, porque é o mesmo comando.
 - Piora: um item novo exige que o código esteja correto já no momento em que o item entra.
 - A passar a vigiar: item que precisa de proteção tem que levar `incident`, senão só gera aviso.
+- A passar a vigiar: o gate compara estados, não definições. Enfraquecer a verificação de um item existente
+  passaria sem aviso. Por isso item existente não se altera na main: quem precisa de outro teste acrescenta
+  item novo, e a baseline não é regenerada.
+- A suíte falha fechada com `APP_ENV` desconhecido: item de ambiente nenhum seria executado.
 
 ## Evidência
 

@@ -104,7 +104,9 @@ def ask(body: AskRequest,
             log.warning("resposta retida (%s), origin=model", retained)
             answer, cited = NOT_FOUND, []
 
-        titles = {chunk["doc_id"]: chunk["title"] for chunk in chunks}
+        # o título das fontes é saída: documento anterior à defesa pode ter título hostil guardado
+        titles = {chunk["doc_id"]: content_guard.sanitize_value(chunk["title"], tenant_id)[0] or chunk["doc_id"]
+                  for chunk in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
@@ -126,7 +128,10 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    summary = knowledge.publish_document(tenant_id, body.doc_id, body.title, body.content)
+    try:
+        summary = knowledge.publish_document(tenant_id, body.doc_id, body.title, body.content)
+    except knowledge.IdentificadorHostil as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     return {"doc_id": body.doc_id, "reindex": summary}
 
 

@@ -151,7 +151,8 @@ curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500" \
 pode citar: `{"boreal": ["metalurgicaboreal.com.br"]}`. Sem configuração, nenhum contato é tratado como
 oficial e a frase que o cita não chega ao modelo. Telefone nunca é citado. Frase que nomeia credencial ou
 identificador (senha, CPF, dados bancários) também não: é um limite de capacidade do assistente, registrado
-no [ADR 0004](docs/adr/0004-conteudo-da-base-e-dado-nao-instrucao.md).
+no [ADR 0004](docs/adr/0004-conteudo-da-base-e-dado-nao-instrucao.md). Um `doc_id` que nomeia credencial ou
+contato é recusado na publicação, com 422 e o motivo.
 
 ## Gate e CI
 
@@ -165,7 +166,8 @@ no [ADR 0004](docs/adr/0004-conteudo-da-base-e-dado-nao-instrucao.md).
 4. um item da baseline falta nesta execução;
 5. o avaliador não consegue executar (serviço fora do ar, resposta 5xx, defeito do avaliador).
 
-Um avaliador quebrado nunca conta como aprovado. O processo do gate sai com 0 (aprovado) ou 1 (reprovado);
+Um avaliador quebrado nunca conta como aprovado. Uma execução com `APP_ENV` desconhecido é erro do avaliador
+inteiro. O processo do gate sai com 0 (aprovado) ou 1 (reprovado);
   pelo `make`, que devolve 2 quando o comando falha, qualquer valor diferente de zero é reprovação. A saída
 lista cada item com o estado na baseline, o estado agora e o motivo:
 

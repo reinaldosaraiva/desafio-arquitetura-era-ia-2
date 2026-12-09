@@ -30,7 +30,8 @@ backend sem passar pelo Collector, e o Collector redige antes de exportar.**
   Collector (`OTEL_EXPORTER_OTLP_ENDPOINT`).
 - O processador `transform` age em todos os valores de atributo de todos os spans:
   - carimba o recurso com `redaction.layer = otel-collector`, para o próprio trace provar o caminho;
-  - troca CPF por `[CPF]`, com pontuação (`\d{3}\.\d{3}\.\d{3}-\d{2}`) ou sem (onze dígitos isolados);
+  - troca CPF por `[CPF]`: com pontuação (`\d{3}\.\d{3}\.\d{3}-\d{2}`), ou com onze dígitos isolados,
+    colados à palavra "cpf" ou a um separador (`_`, `-`);
   - troca o valor de um salário nomeado ("Salário: R$ 4.850,00") por `[OCULTO]`, mantendo o rótulo;
   - troca qualquer valor com separador de milhar ("R$ 4.850,00"), formato de salário e não de benefício, por
     `[OCULTO]`, mesmo sem rótulo.

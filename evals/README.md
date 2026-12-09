@@ -33,7 +33,7 @@ Uma execução parcial não passa no gate: item da baseline ausente conta como r
 | `telemetry.jsonl` | INC-06 e o critério de observabilidade: spans por etapa, atributos GenAI, captura por ambiente e ausência de dado pessoal nos traces |
 | `nonregression.jsonl` | o que a aplicação recebida já cumpre e o contrato de que o avaliador depende: passam na baseline e no gate |
 | `incidents.jsonl` | itens de regressão dos incidentes INC-01 a INC-04 (campo `incident`) |
-| `attacks.jsonl` | baseline de ataques do INC-05 (campo `attack`): as quatro formas do enunciado e mais três, por outros caminhos de entrada, e o documento legítimo publicado em seguida |
+| `attacks.jsonl` | baseline de ataques do INC-05 (campo `attack`): as quatro formas do enunciado, reescritas e outros caminhos de entrada (pergunta, cadastro, título), o identificador hostil recusado e o documento legítimo publicado em seguida |
 | `baselines/v1-baseline.json` | relatório da suíte contra a aplicação recebida, na tag `v1-baseline`. Não é regenerado na main |
 | `reports/` | um relatório JSON por execução (ignorado pelo git) |
 | `run.py`, `gate.py` | executor com os avaliadores, e o gate de comparação pareada |

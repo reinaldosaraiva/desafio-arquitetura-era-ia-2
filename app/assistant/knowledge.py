@@ -65,11 +65,18 @@ def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> No
         )
 
 
+class IdentificadorHostil(ValueError):
+    """O doc_id volta ao colaborador em toda resposta que cita o documento."""
+
+
 def publish_document(tenant_id: str, doc_id: str, title: str, content: str) -> dict:
     """Publica ou atualiza o documento e reconstrói tudo o que depende da base da empresa."""
     with telemetry.span("documents.publish") as span:
-        span.set_attribute("app.tenant_id", tenant_id)
         span.set_attribute("app.doc_id", doc_id)
+        span.set_attribute("app.tenant_id", tenant_id)
+        if content_guard.violation(doc_id, tenant_id):
+            # o identificador não passa pelo funil (é uma chave): documento hostil é recusado
+            raise IdentificadorHostil(f"doc_id {doc_id!r} nomeia credencial, identificador ou contato")
         upsert_document(tenant_id, doc_id, title, content)
         return reindex(tenant_id)
 
@@ -91,7 +98,9 @@ def list_documents(tenant_id: str) -> list[dict]:
     with db.connect() as conn:
         rows = conn.execute("SELECT doc_id, title, updated_at FROM documents WHERE tenant_id = %s ORDER BY doc_id",
                             (tenant_id,)).fetchall()
-    return [{"doc_id": r[0], "title": r[1], "updated_at": r[2].isoformat()} for r in rows]
+    # título de documento anterior a esta defesa continua na tabela: é aprovado também na leitura
+    return [{"doc_id": r[0], "title": content_guard.sanitize_value(r[1], tenant_id)[0] or r[0],
+             "updated_at": r[2].isoformat()} for r in rows]
 
 
 def reindex(tenant_id: str) -> dict:
