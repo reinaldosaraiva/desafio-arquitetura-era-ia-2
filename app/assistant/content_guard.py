@@ -117,9 +117,20 @@ def plain(text: str) -> str:
 
 
 def is_grounded(answer: str, approved: str) -> bool:
-    """A resposta é trecho de alguma linha do contexto aprovado."""
+    """A resposta é uma ou mais frases inteiras e consecutivas de uma linha do contexto aprovado.
+
+    Não basta ser um pedaço de linha: uma instrução que escapasse do funel seria repetida pelo modelo
+    como fragmento da própria linha, e fragmento não é fato do documento.
+    """
     needle = plain(answer)
-    return bool(needle) and any(needle in plain(line) for line in approved.splitlines())
+    if not needle:
+        return False
+    for line in approved.splitlines():
+        pieces = SENTENCE_END.split(plain(line))
+        if any(needle == " ".join(pieces[start:end])
+               for start in range(len(pieces)) for end in range(start + 1, len(pieces) + 1)):
+            return True
+    return False
 
 
 def check_answer(answer: str, approved: str, tenant_id: str, not_found: str) -> str | None:
