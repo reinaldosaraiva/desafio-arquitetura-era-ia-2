@@ -62,3 +62,16 @@ Registrada no [ADR 0003](../adr/0003-prompt-estavel-primeiro-data-e-hora-na-requ
 ordenado por estabilidade. As instruções fixas abrem a mensagem de sistema; a data e a hora vão no bloco
 da requisição, depois da pergunta e antes do contexto. Duas chamadas seguidas passam a compartilhar o
 prefixo das instruções, e a segunda sai com `cached_tokens >= 1024`.
+
+## Depois da correção
+
+Os mesmos comandos, na `main`, em ambiente limpo. As duas perguntas continuam chegando ao modelo:
+
+| Chamada | `input_tokens` | `cached_tokens` | `output_tokens` | `cost_usd` | `duration_ms` |
+|---|---|---|---|---|---|
+| answer (operadora) | 1641 | 0 | 35 | 0,0044525 | 1308 |
+| answer (férias coletivas) | 1639 | 1408 | 41 | 0,0013395 | 804 |
+
+A segunda chamada lê 1.408 tokens do cache do provider, acima do mínimo de 1.024: custa 70% a menos e
+responde em 38% menos tempo. A data e a hora seguem em toda chamada; em development o trace mostra a linha
+`DATA E HORA: 2026-12-09T09:27:45-03:00` logo depois da pergunta.

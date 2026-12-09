@@ -78,3 +78,16 @@ Registrada no [ADR 0001](../adr/0001-cache-de-respostas-com-escopo.md): o escopo
 entra na chave do cache exato, do cache semântico e do registro; respostas de empresas diferentes nunca se
 encontram. O cache continua valendo dentro da empresa, como prova o item
 `inc01-cache-reaproveita-dentro-da-empresa`.
+
+## Depois da correção
+
+Os mesmos comandos, na `main`, em ambiente limpo:
+
+| Chamada | `origin` | Resposta |
+|---|---|---|
+| Ana (Estrela) | `model` | "O valor do vale-refeição da Padaria Estrela é de R$ 35,00 por dia útil trabalhado." |
+| Bruno (Boreal) | `model` | "A Metalúrgica Boreal não oferece vale-refeição.", citando `vale-alimentacao` |
+| Carlos (Estrela) | `exact_cache` | a resposta da Ana, com "R$ 35,00" |
+
+Em `/admin/calls`, a chamada `answer` mais recente é a da pergunta do Bruno e nenhuma vem depois da do
+Carlos: o cache continua valendo dentro da empresa e não cruza mais empresas.

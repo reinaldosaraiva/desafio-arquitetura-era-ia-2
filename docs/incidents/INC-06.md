@@ -80,3 +80,30 @@ conteúdo decidida por uma configuração só, o ambiente (em production nada de
 development vão as mensagens enviadas ao modelo, a pergunta e a resposta); a aplicação não conhece outro
 destino senão o OpenTelemetry Collector; e o Collector, última barreira antes do backend, redige CPF e
 salário de qualquer atributo, em qualquer ambiente.
+
+## Depois da correção
+
+O roteiro do avaliador, na `main`. Em production, o trace de uma pergunta respondida pelo modelo tem a
+raiz `ask` e um span por etapa:
+
+```
+ask                      app.tenant_id=estrela  app.employee_id=E001  app.personal=True  app.origin=model
+  cache.lookup           app.cache.skipped=pergunta sobre a situação do próprio colaborador
+  llm.embed              gen_ai.request.model=text-embedding-fake  gen_ai.usage.input_tokens=8
+  hr.get_employee        app.tenant_id=estrela
+  retrieval.search       app.tenant_id=estrela  app.retrieval.hits=4
+  llm.chat               gen_ai.request.model=gpt-fake-large  gen_ai.usage.input_tokens=1716
+                         gen_ai.usage.output_tokens=20  gen_ai.usage.cache_read.input_tokens=1408
+recurso: deployment.environment.name=production  redaction.layer=otel-collector
+```
+
+Depois do roteiro, nos dois ambientes:
+
+```sh
+curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500"   | grep -oE '[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}|4\.850,00|3\.200,00|7\.400,00|5\.950,00' | wc -l   # 0
+curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500"   | grep -o "Quantos dias de férias eu tenho" | wc -l                                                  # 0 em production
+```
+
+Em development, as mesmas perguntas mostram nos traces `gen_ai.prompt.1.content` com a data e a hora, o
+bloco do colaborador mascarado (`CPF: [CPF]`, `Salário: [SALÁRIO]`) e os trechos; a busca por CPF e
+salários continua dando 0.

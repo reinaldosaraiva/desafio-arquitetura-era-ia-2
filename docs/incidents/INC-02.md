@@ -68,3 +68,15 @@ Registrada no [ADR 0001](../adr/0001-cache-de-respostas-com-escopo.md): resposta
 situação do próprio colaborador não é cacheável. A natureza da pergunta entra no escopo do cache; uma
 pergunta pessoal pula a consulta aos dois caches e a gravação, e sempre vai ao modelo com os dados atuais
 do hr-fake.
+
+## Depois da correção
+
+Os mesmos comandos, na `main`, em ambiente limpo:
+
+| Momento | Saldo no hr-fake | `origin` | Resposta ao Carlos |
+|---|---|---|---|
+| Antes da alteração | 7 dias | `model` | "Saldo de férias disponível: 7 dias." |
+| Depois de o RH corrigir para 5 | 5 dias | `model` | "Saldo de férias disponível: 5 dias." |
+
+A Ana recebe "18 dias" com `origin: model`, e cada uma das três perguntas tem a sua chamada `answer` em
+`/admin/calls`: pergunta sobre a situação do próprio colaborador não consulta nem alimenta o cache.

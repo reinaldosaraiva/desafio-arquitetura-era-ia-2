@@ -93,3 +93,20 @@ Registrada no [ADR 0002](../adr/0002-invalidar-derivados-quando-a-base-muda.md):
 o índice como função dos documentos atuais (trechos de documento que não existe mais são removidos) e,
 na mesma transação da publicação, alteração ou remoção, todo derivado da empresa é invalidado: as
 respostas dos dois caches. Índice e caches podem sempre ser reconstruídos da fonte.
+
+## Depois da correção
+
+Os mesmos comandos, na `main`, em ambiente limpo. A remoção responde:
+
+```json
+{"doc_id":"auxilio-academia","reindex":{"indexed":[],"unchanged":["ferias","home-office","plano-saude","vale-refeicao"],"removed":["auxilio-academia"]}}
+```
+
+| Chamada | `origin` | Resposta |
+|---|---|---|
+| Carlos, pergunta já feita | `model` | "Não encontrei essa informação nos documentos da sua empresa." |
+| Ana, pergunta nova | `model` | idem |
+
+Na base, `SELECT COUNT(*) FROM chunks WHERE doc_id = 'auxilio-academia'` devolve 0. Depois de o RH da
+Boreal publicar a versão com "R$ 200,00", a pergunta que a Daniela já tinha feito volta com `origin:
+model` e "O auxílio home office é de R$ 200,00 por mês para quem trabalha em regime híbrido."
