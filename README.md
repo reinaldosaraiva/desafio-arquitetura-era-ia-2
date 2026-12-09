@@ -207,7 +207,8 @@ testes unitários e lint; gate em production e em development; gate contra o `ap
 avaliador). Os dois primeiros rodam em paralelo e são sinais independentes; os dois últimos só rodam depois
 de o gate aprovar.
 
-- Execução aprovada na `main`: https://github.com/reinaldosaraiva/desafio-arquitetura-era-ia-2/actions/runs/48316048862
+- Execução aprovada na `main`: https://github.com/reinaldosaraiva/desafio-arquitetura-era-ia-2/actions/runs/48327900844
+  (os quatro jobs; o commit seguinte só troca este link)
 - Execução reprovada porque a correção do INC-01 foi desfeita de propósito, no pull request
   [#1](https://github.com/reinaldosaraiva/desafio-arquitetura-era-ia-2/pull/1) (fechado sem merge; a branch
   `prova/reverte-inc-01` guarda o commit): https://github.com/reinaldosaraiva/desafio-arquitetura-era-ia-2/actions/runs/48319488557
