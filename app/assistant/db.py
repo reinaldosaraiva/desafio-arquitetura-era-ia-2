@@ -6,7 +6,9 @@ import psycopg
 
 from . import config
 
-SCHEMA_VERSION = 2
+# Versão do schema derivado (2 na casa dos dez milhares), seguida da dimensão dos vetores: muda com a
+# estrutura das tabelas ou com a dimensão, e a subida descarta e reconstrói o que era de outra versão.
+SCHEMA_VERSION = 2 * 10_000 + config.EMBEDDING_DIMENSIONS
 
 SOURCE_SCHEMA = """
 CREATE EXTENSION IF NOT EXISTS vector;

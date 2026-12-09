@@ -54,6 +54,8 @@ def chunk(title: str, content: str) -> list[str]:
 
 
 def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
+    # O título volta ao colaborador em toda resposta que cita o documento: passa pelo mesmo funel.
+    title = content_guard.sanitize_value(title, tenant_id)[0] or doc_id
     with db.connect() as conn:
         conn.execute(
             "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "

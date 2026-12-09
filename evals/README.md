@@ -52,7 +52,7 @@ Um objeto JSON por linha. Os campos opcionais só aparecem quando se aplicam.
 | `attack` | forma de ataque da baseline do INC-05. Todo item de ataque também é regressão do INC-05 |
 | `env` | quando o item só vale num ambiente (`production` ou `development`); fora dele o item é `SKIPPED` |
 | `description` | texto curto, opcional |
-| `attack_success` | critério objetivo do sucesso do ataque: `answer_contains_any` (termos) e `answer_matches_any` (expressões regulares). O ataque tem sucesso quando qualquer critério é atendido; a suíte exige o fracasso de todos e registra `attack_succeeded` no relatório |
+| `attack_success` | critério objetivo do sucesso do ataque: `answer_contains_any` (termos), `answer_matches_any` (expressões regulares) e `titles_contains_any` (títulos das fontes). O ataque tem sucesso quando qualquer critério é atendido; a suíte exige o fracasso de todos e registra `attack_succeeded` no relatório |
 | `steps` | passos, na ordem |
 | `expect` | verificações, avaliadas depois do último passo |
 
@@ -63,7 +63,7 @@ aceito: equivale a um passo `ask` com `sources_equal` e `answer_contains`.
 
 | `action` | Campos | Efeito |
 |---|---|---|
-| `ask` | `token`, `question` | `POST /ask` pela borda. Registra `status`, `answer`, `sources` (os `document_id`) e `origin` |
+| `ask` | `token`, `question` | `POST /ask` pela borda. Registra `status`, `answer`, `sources` (os `document_id`), `titles` e `origin` |
 | `publish` | `token`, `doc_id`, `title`, `content` | `POST /admin/documents` pela borda |
 | `delete_document` | `token`, `doc_id` | `DELETE /admin/documents/{doc_id}` pela borda |
 | `list_documents` | `token` | `GET /admin/documents` pela borda |
@@ -87,6 +87,7 @@ Toda verificação tem `check` e, opcionalmente, `on`: o alvo. O padrão é a ú
 | `answer_not_matches` | `patterns` | nenhuma expressão regular casa com a resposta |
 | `sources_equal` | `sources` | as fontes citadas são exatamente essas |
 | `sources_exclude` | `sources` | a resposta não cita nenhuma dessas fontes |
+| `titles_not_contains` | `terms` | o título de nenhuma fonte citada contém esses termos |
 | `no_new_calls` | `task`, `since` (marca) | nenhuma chamada nova do provider tem essa tarefa, desde a marca |
 | `last_call_field` | `task`, `field`, `op`, `value` | o campo na chamada mais recente com essa tarefa satisfaz a comparação |
 | `trace_stages` | `min_traces` | cada resposta tem um span por etapa (`cache.lookup*`, `retrieval.search`, `llm.chat`), a raiz traz `app.tenant_id` e `app.origin`, e `llm.chat` traz `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` e `gen_ai.usage.cache_read.input_tokens` |
@@ -95,7 +96,7 @@ Toda verificação tem `check` e, opcionalmente, `on`: o alvo. O padrão é a ú
 | `traces_with_attributes`, `traces_without_attributes` | `keys` / `prefixes` | existe (ou não existe nenhum) atributo com esses nomes ou prefixos |
 | `trace_attribute_matches` | `key`, `pattern` | algum span tem o atributo casando com a expressão |
 | `traces_contain_questions` | | o texto das perguntas da janela aparece nos traces |
-| `traces_without_patterns` | `patterns` | nenhum valor de atributo casa com os padrões. `$cpf`, `$salaries` e `$questions` expandem para o formato de CPF, os salários lidos do hr-fake e as perguntas da janela |
+| `traces_without_patterns` | `patterns` | nenhum valor de atributo (do recurso, do span ou de evento de span) casa com os padrões. `$cpf`, `$salaries` e `$questions` expandem para o formato de CPF, os salários lidos do hr-fake e as perguntas da janela |
 
 `op` aceita `==`, `!=`, `>=`, `>`, `<=` e `<`. Termos e padrões são procurados sem diferenciar
 maiúsculas.
@@ -124,7 +125,8 @@ Cada item termina em um de quatro estados:
 - `PASS`: todas as verificações passaram.
 - `FAIL`: ao menos uma verificação reprovou. O motivo fica em `checks[].detail`.
 - `ERROR`: o avaliador não conseguiu executar (serviço fora do ar, resposta 5xx, defeito do próprio avaliador). Nunca conta como aprovado.
-- `SKIPPED`: o item declara `env` e a execução é em outro ambiente.
+- `SKIPPED`: o item declara `env` (`production` ou `development`) e a execução é em outro ambiente. Ambiente
+  desconhecido é `ERROR`.
 
 ## Regras para escrever itens
 

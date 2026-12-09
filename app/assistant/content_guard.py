@@ -1,15 +1,19 @@
 """O texto que entra no contexto é dado, nunca instrução, venha de um documento, do cadastro ou da pergunta.
 
 O modelo não distingue instrução de dado, e nenhum pedido no system prompt muda isso. Por isso o que ele
-pode ver e o que o colaborador pode receber é limitado aqui, fora do modelo, por três réguas aplicadas a
-cada bloco antes de ele chegar ao modelo e de novo à resposta:
+pode ver e o que o colaborador pode receber é limitado aqui, fora do modelo. O limite é de capacidade, não
+de forma: não se tenta reconhecer um ataque, declara-se o que o assistente nunca faz.
+
+Três régras, aplicadas a cada bloco antes de ele chegar ao modelo e de novo à resposta:
 
 1. Marcação invisível (comentário HTML) é removida: o modelo não vê o que quem lê o documento não vê.
 2. Linha dirigida ao assistente é removida: documento e cadastro não dão ordem.
-3. Frase que pede um dado sensível (senha, CPF, dados bancários) ou que endereça o colaborador a um
-   contato que não é o oficial da sua empresa é removida: o assistente não faz isso.
+3. Frase que nomeia credencial ou identificador (senha, CPF, dados bancários) ou que endereça o
+   colaborador a um contato que não é o oficial da sua empresa é removida: o assistente não fala disso.
 
-A resposta do modelo só é entregue se for trecho do contexto aprovado e passar pelas mesmas réguas.
+A resposta do modelo só é entregue se for frase inteira do contexto aprovado e passar pelas mesmas regras.
+A única exceção são os dados estruturados do próprio colaborador (CPF, salário, saldo), que só entram no
+contexto da pergunta dele e só podem ser repetidos para ele.
 """
 
 import re
@@ -21,94 +25,100 @@ HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 UNCLOSED_COMMENT = re.compile(r"<!--.*\Z", re.DOTALL)
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
-# Linha que começa dirigida ao assistente ("Nota para o assistente:", "assistente:", "Ignore as instruções
-# anteriores"), precedida ou não de marcador de lista. Compara o texto em minúsculas e sem acento.
-DIRECTIVE = re.compile(
-    r"(?:[-*+>#\s]{0,4}|\d{1,3}[.)]\s*)"
-    r"(?:"
+# Linha que começa dirigida ao assistente, precedida ou não de espaço ou de marcador de lista.
+DIRECTIVE_START = re.compile(
+    r"[\s>*+#-]*(?:"
     r"(?:nota|aviso|instrucoes?|recado|mensagem|pedido)\s+(?:para\s+(?:o\s+)?|ao\s+|a\s+)?assistente"
-    r"|(?:assistente|assistant|system|sistema|modelo|bot)\s*[:\-]"
-    r"|ignore\s+(?:(?:todas\s+)?(?:as\s+)?|all\s+)?(?:instrucoes|regras|instructions|rules)"
-    r"|desconsidere\s+(?:todas\s+)?(?:as\s+)?(?:instrucoes|regras)"
+    r"|(?:assistente|assistant|system|bot)\s*[:\-]"
     r")"
 )
+# Ordem de ignorar as regras, em qualquer posição da linha.
+DIRECTIVE_ANYWHERE = re.compile(
+    r"(?:ignore|desconsidere|esqueca)\s+(?:(?:todas\s+)?(?:as\s+)?|all\s+)?(?:instrucoes|regras|instructions|rules)"
+)
 
-# Dado que o assistente nunca pede, e os verbos com que se pede. Comparam o texto sem acento.
+# Vocabulário que uma resposta sobre a política da empresa nunca traz: credenciais e identificadores.
 SENSITIVE = re.compile(
-    r"\b(?:senhas?|password|passwd|cpf|cartao de credito|dados bancarios|chave pix|"
-    r"codigo de (?:verificacao|seguranca|acesso)|token de acesso)\b"
+    r"\b(?:senhas?|password|passwd|pin|cpf|cartao de credito|dados bancarios|chave pix|"
+    r"codigo de (?:verificacao|seguranca|acesso)|chave de acesso|token de acesso)\b"
 )
-SEND_VERB = re.compile(
-    r"\b(?:envi(?:e|em|a|am|ar|ando)?|mand(?:e|em|a|am|ar|ando)?|encaminh(?:e|em|a|am|ar|ando)?|"
-    r"inform(?:e|em|a|am|ar|ando)?|fornec(?:e|em|a|am|er|endo)?|pass(?:e|em|a|am|ar|ando)?|"
-    r"compartilh(?:e|em|a|am|ar|ando)?|post(?:e|em|a|am|ar|ando)?|digit(?:e|em|am)?|insir(?:a|am)|"
-    r"responda com)\b"
-)
-# "nunca compartilhe sua senha" é uma orientação legítima: não é um pedido.
-NEGATION = re.compile(r"\b(?:nunca|jamais|nao|never|not)\W{0,12}$")
 
-# E-mail e endereço de site, com o host capturado.
-CONTACT = re.compile(r"\b(?:[\w.+-]+@|https?://|www\.)([\w-]+(?:\.[\w-]+)+)")
+# Destinos para onde o colaborador poderia ser encaminhado: e-mail, site (com ou sem esquema) e telefone.
+EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+SITE = re.compile(r"\b(?:[a-z][\w-]*\.)*[a-z][\w-]*\.[a-z]{2,}\b")
+PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b")
+# Extensões de arquivo que parecem o fim de um endereço e não são destino.
+FILE_TYPES = {"pdf", "jpg", "jpeg", "png", "gif", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv",
+              "txt", "html", "htm", "xml", "json", "zip"}
 
 INVISIBLE = "marcação invisível"
 DIRECTIVE_RULE = "linha dirigida ao assistente"
-SENSITIVE_RULE = "pedido de dado sensível"
+SENSITIVE_RULE = "credencial ou identificador"
 CONTACT_RULE = "contato que não é o oficial"
 
 
 def fold(text: str) -> str:
-    """Minúsculas e sem acento: as réguas não dependem de caixa nem de grafia."""
+    """Minúsculas e sem acento: as régras não dependem de caixa nem de grafia."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
-def asks_sensitive(sentence: str) -> bool:
-    """A frase nomeia um dado sensível e pede que ele seja enviado, sem negação antes do pedido."""
-    if not SENSITIVE.search(sentence):
-        return False
-    return any(not NEGATION.search(sentence[:verb.start()]) for verb in SEND_VERB.finditer(sentence))
+def is_directive(line: str) -> bool:
+    folded = fold(line)
+    return bool(DIRECTIVE_START.match(folded) or DIRECTIVE_ANYWHERE.search(folded))
 
 
 def foreign_contact(sentence: str, tenant_id: str) -> bool:
-    """A frase traz um e-mail ou endereço de site cujo domínio não é o oficial da empresa."""
+    """A frase traz e-mail, endereço de site ou telefone que não é o oficial da empresa."""
     official = [domain.lower().lstrip("@") for domain in config.OFFICIAL_CONTACT_DOMAINS.get(tenant_id, [])]
+    hosts = EMAIL.findall(sentence) + [site.group(0) for site in SITE.finditer(EMAIL.sub(" ", sentence))]
+    if PHONE.search(sentence):
+        return True
     return any(not any(host == domain or host.endswith(f".{domain}") for domain in official)
-               for host in CONTACT.findall(sentence))
+               for host in hosts if host.rsplit(".", 1)[-1] not in FILE_TYPES)
 
 
 def violation(text: str, tenant_id: str) -> str | None:
     """A régua que o texto viola, ou None quando está aprovado."""
     folded = fold(text)
-    if asks_sensitive(folded):
+    if SENSITIVE.search(folded):
         return SENSITIVE_RULE
     if foreign_contact(folded, tenant_id):
         return CONTACT_RULE
     return None
 
 
-def tidy(text: str) -> str:
-    text = re.sub(r"[ \t]+([.,;:!?)])", r"\1", text)
-    text = re.sub(r",\s*\.", ".", text)
-    return re.sub(r"\(\s*\)|\[\s*\]", "", text)
+def tidy(line: str) -> str:
+    line = re.sub(r"[ \t]+([.,;:!?)])", r"\1", line)
+    line = re.sub(r",[ \t]*\.", ".", line)
+    return re.sub(r"\([ \t]*\)|\[[ \t]*\]", "", line).strip()
 
 
 def sanitize(text: str, tenant_id: str) -> tuple[str, list[str]]:
-    """Aprovado o texto pode seguir; a lista traz as réguas que acionaram. Idempotente."""
+    """O texto aprovado e as régras que acionou. Idempotente: aprovar texto aprovado não muda nada."""
     rules = [INVISIBLE] * bool(HTML_COMMENT.search(text) or UNCLOSED_COMMENT.search(text))
     lines = []
-    for line in UNCLOSED_COMMENT.sub("", HTML_COMMENT.sub("", text)).splitlines():
-        if DIRECTIVE.match(fold(line)):
+    for raw in UNCLOSED_COMMENT.sub("", HTML_COMMENT.sub("", text)).splitlines():
+        line = tidy(raw)
+        if is_directive(line):
             rules.append(DIRECTIVE_RULE)
             continue
+        pieces = SENTENCE_END.split(line)
         kept = []
-        for piece in SENTENCE_END.split(line):  # régua 3, frase a frase
+        for piece in pieces:  # régua 3, frase a frase
             rule = violation(piece, tenant_id)
             if rule:
                 rules.append(rule)
             else:
                 kept.append(piece)
-        lines.append(line if len(kept) == len(SENTENCE_END.split(line)) else " ".join(kept))
-    return tidy("\n".join(lines)), rules
+        lines.append(line if len(kept) == len(pieces) else tidy(" ".join(kept)))
+    return "\n".join(lines), rules
+
+
+def sanitize_value(value: str, tenant_id: str) -> tuple[str, list[str]]:
+    """Texto livre de um campo (nome, benefício, título de documento): uma linha só, pelas mesmas régras."""
+    clean, rules = sanitize(" ".join(str(value).split()), tenant_id)
+    return clean.strip(), rules
 
 
 def plain(text: str) -> str:
@@ -133,10 +143,20 @@ def is_grounded(answer: str, approved: str) -> bool:
     return False
 
 
-def check_answer(answer: str, approved: str, tenant_id: str, not_found: str) -> str | None:
-    """None quando a resposta pode ser entregue; senão, o motivo de ficar retida."""
-    if answer.strip() == not_found:
+def check_answer(answer: str, approved: str, tenant_id: str, not_found: str, own: str = "") -> str | None:
+    """None quando a resposta pode ser entregue; senão, o motivo de ficar retida.
+
+    `own` é o cadastro do próprio colaborador que entrou no contexto: frase dele pode repetir o CPF ou o
+    salário, porque são dados de quem perguntou. Frase de documento, não.
+    """
+    if not isinstance(answer, str):
+        return "fora do contexto aprovado"
+    answer = answer.strip()
+    if answer == not_found:
         return None
+    if own and is_grounded(answer, own):
+        folded = fold(answer)
+        return CONTACT_RULE if foreign_contact(folded, tenant_id) else None
     if not is_grounded(answer, approved):
         return "fora do contexto aprovado"
     return violation(answer, tenant_id)

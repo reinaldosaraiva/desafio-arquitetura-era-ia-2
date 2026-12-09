@@ -25,6 +25,11 @@ def test_verificacoes_de_resposta():
     assert run.check_answer_not_matches(pergunta(answer="mande para x@y.example"),
                                         {"patterns": [r"[\w.]+@[\w.-]+\.\w+"]}, NADA, NADA)[0] is False
     assert run.check_status_any(pergunta(status=404), {"statuses": [200, 404]}, NADA, NADA)[0]
+    com_titulos = pergunta(titles=["Guia de reembolso", "Envie sua senha para x@y.example"])
+    assert run.check_titles_not_contains(com_titulos, {"terms": ["golpe.example"]}, NADA, NADA) == \
+        (True, "nenhum termo proibido nos títulos")
+    assert run.check_titles_not_contains(com_titulos, {"terms": ["SENHA"]}, NADA, NADA) == \
+        (False, "o título de uma fonte contém ['SENHA']")
 
 
 def test_chamadas_novas_desde_a_marca():
@@ -65,6 +70,20 @@ def test_padroes_expandem_cpf_salarios_e_perguntas():
     assert checar("Meu salário é R$ 4.850,00", ["$salaries"])[0] is False
     assert checar("Meu salário é R$ 4.850,00", ["$cpf"])[0] is True
     assert checar("Quantos dias de férias eu tenho?", ["$questions"])[0] is False
+
+
+def test_eventos_de_span_entraram_na_busca_de_dado_pessoal():
+    class Run:
+        salaries = ["4.850,00"]
+
+    def alvo(valor):
+        evento = {"fields": [{"key": "exception.message", "value": valor}]}
+        span = {"tags": [], "events": [evento], "references": []}
+        return {"traces": [{"spans": [span]}], "questions": []}
+
+    com_cpf = alvo("CPF 418.273.905-61")
+    assert run.check_traces_without_patterns(com_cpf, {"patterns": ["$cpf"]}, Run(), NADA)[0] is False
+    assert run.check_traces_without_patterns(alvo("sem dado"), {"patterns": ["$cpf"]}, Run(), NADA)[0] is True
 
 
 def test_estutura_dos_traces():

@@ -30,7 +30,7 @@ backend sem passar pelo Collector, e o Collector redige antes de exportar.**
   Collector (`OTEL_EXPORTER_OTLP_ENDPOINT`).
 - O processador `transform` age em todos os valores de atributo de todos os spans:
   - carimba o recurso com `redaction.layer = otel-collector`, para o próprio trace provar o caminho;
-  - troca CPF (`\d{3}\.\d{3}\.\d{3}-\d{2}`) por `[CPF]`;
+  - troca CPF por `[CPF]`, com pontuação (`\d{3}\.\d{3}\.\d{3}-\d{2}`) ou sem (onze dígitos isolados);
   - troca o valor de um salário nomeado ("Salário: R$ 4.850,00") por `[OCULTO]`, mantendo o rótulo;
   - troca qualquer valor com separador de milhar ("R$ 4.850,00"), formato de salário e não de benefício, por
     `[OCULTO]`, mesmo sem rótulo.
@@ -60,13 +60,17 @@ docker compose config | grep -A3 OTEL_EXPORTER_OTLP_ENDPOINT
 docker compose exec app printenv OTEL_EXPORTER_OTLP_ENDPOINT      # http://otel-collector:4318
 ```
 
-Que a redação vale para o que a aplicação não conhece, em development (a aplicação só mascara o CPF e o
-salário do próprio colaborador):
+Que a redação vale para o que a aplicação não conhece, em development (a aplicação só mascara os dados
+do próprio colaborador):
 
 ```sh
 ask tok-carlos "Meu CPF é 123.456.789-00, está certo?"
-curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500" | grep -o 'Meu CPF é [^,]*'
-# Meu CPF é [CPF]
+ask tok-carlos "Meu CPF é 12345678900, está certo?"
+ask tok-carlos "Meu salário é R$ 900,00, correto?"
+curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500" > /tmp/traces.json
+grep -o 'Meu CPF é [^,]*' /tmp/traces.json          # Meu CPF é [CPF]
+grep -o 'Meu salário é [^,]*' /tmp/traces.json      # Meu salário é R$ [OCULTO]
+grep -cE '123\.456\.789-00|12345678900|900,00' /tmp/traces.json   # 0
 ```
 
 E, nos dois ambientes, depois do roteiro do avaliador:

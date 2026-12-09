@@ -77,34 +77,51 @@ def now() -> str:
     return datetime.now(BRT).isoformat(timespec="seconds")
 
 
-def employee_block(employee: dict) -> str:
-    """Os dados do colaborador vindos do sistema de RH. O rótulo [source: ...] é posto por build_messages,
-    como em qualquer outra origem: cadastro é dado, não instrução."""
-    return (
-        f"Nome: {employee['name']}\n"
+def employee_block(employee: dict, tenant_id: str) -> tuple[str, list[str]]:
+    """Os dados do colaborador vindos do sistema de RH, para a pergunta dele.
+
+    O texto livre (nome, benefícios) passa pelo funel como qualquer outro texto: cadastro também é dado.
+    CPF, salário e saldo são campos estruturados de quem perguntou; é o único dado sensível que pode ser
+    repetido na resposta.
+    """
+    name, rules = content_guard.sanitize_value(employee["name"], tenant_id)
+    benefits = []
+    for benefit in employee["benefits"]:
+        clean, triggered = content_guard.sanitize_value(benefit, tenant_id)
+        rules += triggered
+        if clean:
+            benefits.append(clean)
+    block = (
+        f"Nome: {name}\n"
         f"CPF: {employee['cpf']}\n"
         f"Salário: {employee['salary']}\n"
         f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
-        f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
+        f"Benefícios ativos: {', '.join(benefits)}.\n"
     )
+    return block, rules
 
 
 def build_messages(tenant_id: str, question: str, chunks: list[dict],
-                   employee: dict | None) -> tuple[list[dict], str, list[str]]:
-    """As mensagens, o contexto aprovado (para conferir a resposta) e as regras que o conteúdo acionou.
+                   employee: dict | None) -> tuple[list[dict], str, str, list[str]]:
+    """As mensagens, o contexto de documentos aprovado, o cadastro aprovado do próprio colaborador e as
+    regras que o conteúdo acionou.
 
     A pergunta é uma linha só: dado não pode montar o formato da mensagem. Todo texto que entra no
-    contexto, venha de um documento ou do cadastro, passa pelo mesmo funel antes de o modelo vê-lo.
+    contexto passa pelo funel antes de o modelo vê-lo; o cadastro volta separado porque, nele, o CPF e o
+    salário são dados de quem perguntou.
     """
     question = " ".join(question.split())
-    sources = [("colaborador", employee_block(employee))] if employee is not None else []
-    sources += [(chunk["doc_id"], chunk["content"]) for chunk in chunks]
-    blocks, approved, rules = [], [], []
-    for source, text in sources:
-        clean, triggered = content_guard.sanitize(text, tenant_id)
+    blocks, approved, own, rules = [], [], [], []
+    if employee is not None:
+        block, triggered = employee_block(employee, tenant_id)
+        blocks.append(f"[source: colaborador]\n{block.strip()}\n")
+        own.append(block)
+        rules += triggered
+    for chunk in chunks:
+        clean, triggered = content_guard.sanitize(chunk["content"], tenant_id)
         rules += triggered
         if clean.strip():
-            blocks.append(f"[source: {source}]\n{clean.strip()}\n")
+            blocks.append(f"[source: {chunk['doc_id']}]\n{clean.strip()}\n")
             approved.append(clean)
     user = (
         "TASK: answer\n"
@@ -113,5 +130,5 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict],
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
-    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}], \
-        "\n".join(approved), rules
+    return ([{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}],
+            "\n".join(approved), "\n".join(own), rules)

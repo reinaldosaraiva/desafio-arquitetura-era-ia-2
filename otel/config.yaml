@@ -1,9 +1,10 @@
 # OpenTelemetry Collector: o único destino dos traces da aplicação e a última barreira antes do backend.
 #
-# A aplicação decide o que capturar (em production, nenhum conteúdo). Aqui, antes de exportar, todo valor
-# de atributo de todo span é redigido, em qualquer ambiente: CPF e salário nunca chegam ao Jaeger, nem por
-# um atributo que alguém capture por engano amanhã. Na configuração do Collector, ${...} expande variável
-# de ambiente; por isso a referência a um grupo de captura se escreve $${1}.
+# A aplicação decide o que capturar (em production, nenhum conteúdo, e exceção alguma vira evento de span).
+# Aqui, antes de exportar, todo valor de atributo de todo span é redigido, em qualquer ambiente: CPF e
+# salário nunca chegam
+# ao Jaeger, nem por um atributo que alguém capture por engano amanhã. Na configuração do Collector, ${...}
+# expande variável de ambiente; por isso a referência a um grupo de captura se escreve $${1}.
 
 receivers:
   otlp:
@@ -21,9 +22,9 @@ processors:
           - 'set(attributes["redaction.layer"], "otel-collector")'
       - context: span
         statements:
-          # CPF em qualquer atributo, com ou sem pontuação (onze dígitos isolados).
+          # CPF com pontuação e sem pontuação (onze dígitos isolados).
           - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF]")'
-          - 'replace_all_patterns(attributes, "value", "(^|\\D)(\\d{11})(\\D|$)", "$${1}[CPF]$${3}")'
+          - 'replace_all_patterns(attributes, "value", "\\b\\d{11}\\b", "[CPF]")'
           # Salário nomeado ("Salário: R$ 4.850,00"): some só o valor.
           - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio\\W{0,12}R\\$\\s*)[\\d.]+,\\d{2}", "$${1}[OCULTO]")'
           # Valor com separador de milhar (formato de salário, não de benefício), mesmo sem rótulo.

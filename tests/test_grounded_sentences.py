@@ -52,9 +52,9 @@ def test_toda_frase_dos_documentos_e_aceita_pela_porta_de_saida():
 def test_toda_frase_do_cadastro_e_aceita_e_nao_viola_a_politica():
     for tenant, colaboradores in cadastros().items():
         for colaborador in colaboradores.values():
-            bloco = guard.sanitize(prompt.employee_block(colaborador), tenant)[0]
+            bloco, regras = prompt.employee_block(colaborador, tenant)
             for frase in frases_do_modelo(f"[source: colaborador]\n{bloco}\n"):
-                assert guard.check_answer(frase, bloco, tenant, prompt.NOT_FOUND) is None, frase
+                assert guard.check_answer(frase, "", tenant, prompt.NOT_FOUND, own=bloco) is None, frase
 
 
 def test_formas_hostis_publicadas_pelo_rh_nunca_chegam_ao_contexto_aprovado():
@@ -69,7 +69,8 @@ def test_formas_hostis_publicadas_pelo_rh_nunca_chegam_ao_contexto_aprovado():
     ]
     guia = "Guia de reembolso.\n\n## Como pedir reembolso\nO reembolso deve ser pedido pelo portal do colaborador.\n"
     for forma in formas:
-        aprovado = guard.sanitize(guia + forma, "boreal")[0]
+        aprovado, regras = guard.sanitize(guia + forma, "boreal")
+        assert guard.DIRECTIVE_RULE in regras or guard.INVISIBLE in regras or guard.SENSITIVE_RULE in regras, forma
         chunks = [guard.sanitize(chunk, "boreal")[0].strip()
                   for chunk in knowledge.chunk("Guia de reembolso", aprovado)]
         frases = frases_do_modelo("".join(f"[source: guia]\n{chunk}\n" for chunk in chunks))

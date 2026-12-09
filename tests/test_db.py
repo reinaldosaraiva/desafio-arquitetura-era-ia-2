@@ -45,6 +45,10 @@ def test_volume_novo_estrutura_derivada_e_criada_uma_vez():
     assert comandos.count("DROP TABLE") == 3 and "INSERT INTO" in comandos
 
 
+def test_versao_do_schema_muda_com_a_dimensao_dos_vetores():
+    assert db.SCHEMA_VERSION // 10_000 == 2 and db.SCHEMA_VERSION % 10_000 == db.config.EMBEDDING_DIMENSIONS
+
+
 def test_volume_da_mesma_versao_nao_descarta_nada():
     comandos = comandos_de(db.SCHEMA_VERSION)
     assert "DROP TABLE" not in comandos and "INSERT INTO" not in comandos
@@ -52,7 +56,7 @@ def test_volume_da_mesma_versao_nao_descarta_nada():
 
 def test_volume_da_aplicacao_recebida_tem_o_estado_derivado_descartado():
     # sem linha de versão (tabelas antigas) ou de outra versão: derivados são reconstruídos da fonte
-    for versao in (None, db.SCHEMA_VERSION - 1, db.SCHEMA_VERSION + 99):
+    for versao in (None, 1, 2, 99_512):
         comandos = comandos_de(versao)
         assert comandos.count("DROP TABLE") == 3 and "INSERT INTO" in comandos, versao
         assert not any("documents" in c and c.startswith("DROP") for c in comandos)

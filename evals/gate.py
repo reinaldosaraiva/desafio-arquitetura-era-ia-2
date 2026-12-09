@@ -23,16 +23,19 @@ def verdict(now: dict, base: dict | None, app_env: str) -> tuple[bool, str]:
     if status == "ERROR":
         return False, "erro do avaliador"
     if status == "SKIPPED":
-        if now.get("env") and now["env"] != app_env:
+        # pulado só vale para item de ambiente conhecido, fora do ambiente dele
+        if now.get("env") in ("production", "development") and now["env"] != app_env:
             return True, f"só roda em {now['env']}"
         return False, "item pulado sem justificativa de ambiente"
     if status == "PASS":
         return True, ""
     if base is None:
         return False, "item sem estado na baseline precisa passar"
-    if base["status"] == "FAIL" and not tagged(now):
+    # a marcação vale também se alguém a tirar do item: o que era incidente continua sendo
+    if base["status"] == "FAIL" and not (tagged(now) or tagged(base)):
         return True, "sem incidente nem ataque, e já falhava na baseline"
-    return False, f"{now.get('incident') or 'ataque'} voltou a falhar" if base["status"] == "FAIL" else "regressão"
+    label = (now.get("incident") or base.get("incident") or "ataque") if base["status"] == "FAIL" else ""
+    return False, f"{label} voltou a falhar" if label else "regressão"
 
 
 def tagged(item: dict) -> bool:
@@ -55,10 +58,12 @@ def compare(report: dict, baseline: dict | None) -> list[dict]:
     for now in report.get("items", []):
         base = base_items.pop(now["id"], None)
         ok, why = verdict(now, base, report.get("app_env", "production"))
-        # item sem incidente que já falhava na baseline: não reprova o gate, mas é mostrado
-        tolerated = ok and base is not None and base["status"] == "FAIL" and not tagged(now)
+        # item sem incidente que já falhava na baseline e continua falhando: não reprova, mas é mostrado
+        tolerated = (ok and now["status"] == "FAIL" and base is not None and base["status"] == "FAIL"
+                     and not (tagged(now) or tagged(base)))
         kind = "PASS" if ok and not tolerated else "AVISO" if tolerated else "FAIL"
-        rows.append({"id": now["id"], "label": label_of(now), "baseline": base["status"] if base else "—",
+        rows.append({"id": now["id"], "label": label_of(now) or label_of(base or {}),
+                     "baseline": base["status"] if base else "—",
                      "now": now["status"], "kind": kind, "why": "" if kind == "PASS" else why,
                      "reason": reason_of(now) if kind != "PASS" else ""})
     for missing, base in base_items.items():

@@ -48,6 +48,10 @@ aplicação não esvaziar os caches à toa.
   Publicações são raras perto de perguntas; o custo é um punhado de chamadas a mais após cada publicação.
 - A passar a vigiar: nada na operação. Mudar o schema de tabela derivada exige subir a versão
   (`db.SCHEMA_VERSION`), e mudar a tabela `documents` exige migração de verdade.
+- Risco residual: uma resposta que estava sendo gerada no momento da publicação pode ser gravada no cache
+  já com a base antiga, e fica servindo até a próxima mudança da empresa. É a janela de uma chamada ao
+  modelo (cerca de um segundo) por publicação; fechá-la pede um número de versão da base em cada cache,
+  e concorrência está fora do escopo do desafio. Declarado no [threat model](../threat-model.md).
 
 ## Evidência
 

@@ -30,9 +30,11 @@ Opção 3. `evals/gate.py` reprova (saída 1) quando ocorre qualquer um destes c
 | o avaliador não consegue executar (serviço fora do ar, resposta 5xx, defeito do próprio avaliador) | erro do avaliador |
 
 Um avaliador quebrado nunca conta como aprovado: erro é reprovação, na suíte inteira ou num item só. Item
-pulado só é aceito quando declara o ambiente em que vale e a execução é em outro. Item sem incidente que
-já falhava na baseline e continua falhando não reprova o gate, mas é impresso como aviso: por isso tudo o
-que importa leva o campo `incident`.
+pulado só é aceito quando declara um ambiente que existe (`production` ou `development`) e a execução é em
+outro; ambiente desconhecido é erro. Item sem incidente que já falhava na baseline e continua falhando não
+reprova o gate, mas é impresso como aviso: por isso tudo o que importa leva o campo `incident`. A
+marcação de incidente vale também pela baseline: quem remover o campo de um item que volta a falhar não
+transforma a recorrente em aviso.
 
 A saída lista cada item com o estado na baseline, o estado agora e o motivo da reprovação. A baseline não é
 regenerada na main: um item novo entra sem estado e precisa passar.

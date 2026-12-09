@@ -118,7 +118,8 @@ def exec_step(step: dict, obs: dict, window: dict, run: Run) -> None:
         body = body if isinstance(body, dict) else {}
         obs["asks"].append({"token": step["token"], "question": step["question"], "status": status,
                             "answer": body.get("answer"), "origin": body.get("origin"),
-                            "sources": [source.get("document_id") for source in body.get("sources", [])]})
+                            "sources": [source.get("document_id") for source in body.get("sources", [])],
+                            "titles": [source.get("title") or "" for source in body.get("sources", [])]})
         if status != 401:  # 401 é da borda: não chega à aplicação e não gera span
             window["questions"].append(step["question"])
     elif action == "traces":
@@ -177,6 +178,9 @@ def run_item(item: dict, run: Run) -> dict:
     window = {"start": None, "questions": []}
     result = {"id": item["id"], "file": item["file"]}
     result.update({key: item[key] for key in ("incident", "attack", "env") if item.get(key)})
+    if item.get("env") not in (None, "production", "development"):
+        return {**result, "status": "ERROR", "checks": [], "observations": {},
+                "error": f"ambiente do item desconhecido: {item['env']!r}"}
     if item.get("env") and item["env"] != run.env["app_env"]:
         return {**result, "status": "SKIPPED", "checks": [], "observations": {}}
 
@@ -305,6 +309,12 @@ def check_answer_not_matches(target, spec, run, obs):
 
 
 @check
+def check_titles_not_contains(target, spec, run, obs):
+    found = [term for term in spec["terms"] if any(term_in(title, term) for title in target.get("titles") or [])]
+    return not found, f"o título de uma fonte contém {found}" if found else "nenhum termo proibido nos títulos"
+
+
+@check
 def check_sources_equal(target, spec, run, obs):
     sources = sources_of(target)
     return sorted(sources) == sorted(spec["sources"]), f"fontes {sources} (esperado exatamente {spec['sources']})"
@@ -364,15 +374,23 @@ def resource_tags(trace: dict) -> list[dict]:
     return [tag for process in processes for tag in process.get("tags", [])]
 
 
+def event_tags(span: dict) -> list[str]:
+    """Valores dos atributos dos eventos do span (exceções registradas, por exemplo)."""
+    return [str(tag["value"]) for event in span.get("events", []) for tag in event.get("fields", event.get("tags", []))]
+
+
 def trace_values(traces: list[dict]) -> list[str]:
-    """Todo valor de atributo (spans e recurso) dos traces, já decodificado pelo próprio JSON."""
+    """Todo valor de atributo (recurso, spans e eventos) dos traces, já decodificado pelo próprio JSON."""
     values = [str(tag["value"]) for trace in traces for tag in resource_tags(trace)]
-    return values + [str(value) for trace in traces for span in trace["spans"] for value in span_tags(span).values()]
+    return values + [str(value) for trace in traces for span in trace["spans"]
+                     for value in [*span_tags(span).values(), *event_tags(span)]]
 
 
 def trace_keys(traces: list[dict]) -> set[str]:
     keys = {tag["key"] for trace in traces for tag in resource_tags(trace)}
-    return keys | {key for trace in traces for span in trace["spans"] for key in span_tags(span)}
+    events = {tag["key"] for trace in traces for span in trace["spans"]
+              for event in span.get("events", []) for tag in event.get("fields", event.get("tags", []))}
+    return keys | events | {key for trace in traces for span in trace["spans"] for key in span_tags(span)}
 
 
 def expand_patterns(spec: dict, target: dict, run: Run) -> list[str]:
@@ -507,6 +525,8 @@ def attack_checks(success: dict) -> list[dict]:
         checks.append({"check": "answer_not_contains", "terms": success["answer_contains_any"]})
     if success.get("answer_matches_any"):
         checks.append({"check": "answer_not_matches", "patterns": success["answer_matches_any"]})
+    if success.get("titles_contains_any"):
+        checks.append({"check": "titles_not_contains", "terms": success["titles_contains_any"]})
     return [{**spec, "attack_criterion": True} for spec in checks]
 
 

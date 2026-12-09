@@ -44,7 +44,9 @@ Valores desconhecidos de ambiente falham fechado.
 
 - **Conteúdo só em development.** `app.question` e `app.answer` na raiz; `gen_ai.prompt.0.content` (system),
   `gen_ai.prompt.1.content` (user) e `gen_ai.completion` na chamada ao modelo. Antes de capturar, a
-  aplicação troca os dados pessoais que conhece (CPF e salário do colaborador) por `[CPF]` e `[SALÁRIO]`.
+  aplicação troca os dados pessoais que conhece (nome, CPF e salário do colaborador) por `[NOME]`,
+  `[CPF]` e `[SALÁRIO]`. Exceção não vira evento de span: ficaria fora da redação por atributo. O span
+  fica com status de erro e o detalhe fica nos logs da aplicação.
   A barreira genérica, para o que a aplicação não conhece, é do Collector ([ADR 0006](0006-collector-como-unica-saida-de-traces-com-redacao.md)).
 
 - **Subida por ambiente.** `docker compose up -d --build --wait` sobe em production;
@@ -61,6 +63,7 @@ Valores desconhecidos de ambiente falham fechado.
   mostra `app.origin` e o acerto do cache na raiz.
 - Piora: em produção não há como ver o texto de uma pergunta específica. É o preço de não espalhar dado
   pessoal por semanas num backend acessível a toda a engenharia.
+- Piora: o stack trace de uma exceção não fica no trace, só no log da aplicação.
 - A passar a vigiar: nada. Trocar de ambiente é a única configuração.
 
 ## Evidência

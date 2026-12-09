@@ -30,7 +30,9 @@ tracer = trace.get_tracer("assistant")
 
 
 def span(name: str):
-    return tracer.start_as_current_span(name)
+    # Exceção vira status de erro no span, mas não vira evento com mensagem e pilha: ficaria fora da
+    # redação por atributo. O detalhe do erro continua nos logs da aplicação.
+    return tracer.start_as_current_span(name, record_exception=False)
 
 
 def mask(text: str, personal: dict[str, str]) -> str:

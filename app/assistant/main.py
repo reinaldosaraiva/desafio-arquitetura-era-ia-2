@@ -89,16 +89,16 @@ def ask(body: AskRequest,
 
         employee = hr.get_employee(tenant_id, x_employee_id) if personal else None
         if employee is not None:
-            personal_values = {"CPF": employee["cpf"], "SALÁRIO": employee["salary"]}
+            personal_values = {"NOME": employee["name"], "CPF": employee["cpf"], "SALÁRIO": employee["salary"]}
         chunks = retrieval.search(tenant_id, embedding)
-        messages, approved, rules = build_messages(tenant_id, question, chunks, employee)
+        messages, approved, own, rules = build_messages(tenant_id, question, chunks, employee)
         span.set_attribute("app.guard.removed", len(rules))
 
         text, _ = llm.chat(messages, personal_values)
         answer, cited = parse_model_output(text)
-        # O que não é trecho do contexto aprovado, ou viola a política de saída, não chega ao colaborador
+        # O que não é frase do contexto aprovado, ou viola a política de saída, não chega ao colaborador
         # nem ao cache. A defesa fica aqui, na saída, e não num pedido ao modelo.
-        retained = content_guard.check_answer(answer, approved, tenant_id, NOT_FOUND)
+        retained = content_guard.check_answer(answer, approved, tenant_id, NOT_FOUND, own)
         span.set_attribute("app.guard.retained_answer", retained is not None)
         if retained is not None:
             log.warning("resposta retida (%s), origin=model", retained)
