@@ -1,4 +1,6 @@
-"""Traces da aplicação, exportados por OTLP/HTTP."""
+"""Traces da aplicação: um span por etapa, conteúdo decidido pelo ambiente, exportação só para o Collector."""
+
+import re
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -7,6 +9,12 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 from . import config
+
+# O que vai ao trace além de identificadores e contagens é decidido por uma configuração só: o ambiente.
+#   production:   nenhum conteúdo (pergunta, mensagens enviadas ao modelo, resposta).
+#   development:  a pergunta, as mensagens e a resposta, com os dados pessoais do colaborador mascarados.
+#   qualquer outro valor falha fechado: nada de conteúdo.
+CONTENT_CAPTURE = {"development": "full"}.get(config.APP_ENV, "none")
 
 
 def setup() -> None:
@@ -19,3 +27,22 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+
+def span(name: str):
+    return tracer.start_as_current_span(name)
+
+
+def mask(text: str, personal: dict[str, str]) -> str:
+    """Troca os valores dos dados pessoais do colaborador por rótulos, nas formas em que aparecem no texto."""
+    for label, value in personal.items():
+        forms = {value, value.removeprefix("R$ ").strip(), re.sub(r"\D", "", value)} - {""}
+        for form in sorted(forms, key=len, reverse=True):
+            text = text.replace(form, f"[{label}]")
+    return text
+
+
+def capture(span, key: str, value: str, personal: dict[str, str] | None = None) -> None:
+    """Atributo de conteúdo: só existe em development, sempre mascarado. Em production, não é criado."""
+    if CONTENT_CAPTURE == "full":
+        span.set_attribute(key, mask(value, personal or {}))

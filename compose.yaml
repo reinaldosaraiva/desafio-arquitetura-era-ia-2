@@ -39,9 +39,11 @@ services:
       - path: .env
         required: false
     environment:
-      APP_ENV: production
+      # production (padrão) ou development: APP_ENV=development docker compose up -d --build --wait
+      APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      # A aplicação só fala com o Collector; só ele exporta para o Jaeger.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
       interval: 2s
@@ -54,6 +56,19 @@ services:
         condition: service_healthy
       hr-fake:
         condition: service_healthy
+      jaeger:
+        condition: service_started
+      otel-collector:
+        condition: service_started
+
+  # OpenTelemetry Collector (otel/config.yaml): recebe os traces da aplicação, redige dado pessoal e só
+  # então exporta para o Jaeger.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel/config.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
       jaeger:
         condition: service_started
 
