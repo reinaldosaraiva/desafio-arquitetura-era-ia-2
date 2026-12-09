@@ -1,0 +1,132 @@
+# Gate de qualidade: testes unitários, suíte comparada com a baseline nos dois ambientes, e as duas
+# provas de que o gate reprova (contra o app/ da v1-baseline e com a aplicação parada).
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+# O histórico completo (fetch-depth: 0) traz a tag v1-baseline, usada no job gate-v1-baseline.
+
+jobs:
+  unit:
+    name: Testes unitários e lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install -r app/requirements.txt pytest ruff
+      - name: Lint
+        run: ruff check app evals tests
+      - name: Testes unitários
+        run: pytest -q
+
+  gate:
+    name: Gate em production e em development
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: unit
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0
+      - name: Preparar o ambiente
+        run: cp .env.example .env
+      - name: Sobe o ambiente em production
+        run: docker compose up -d --build --wait
+      - name: Health pela borda
+        run: curl -fsS localhost:8000/health
+      - name: Gate em production
+        run: make gate
+      - name: Sobe a aplicação em development
+        run: APP_ENV=development docker compose up -d --build --wait
+      - name: Gate em development
+        run: APP_ENV=development make gate
+      - name: Relatórios da suíte
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: relatorios-${{ github.run_id }}
+          path: evals/reports/
+          if-no-files-found: warn
+
+  gate-v1-baseline:
+    name: Gate contra o app/ da v1-baseline (deve reprovar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: gate
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0
+      - name: Preparar o ambiente
+        run: cp .env.example .env
+      - name: Troca só o app/ pelo da tag v1-baseline
+        run: |
+          git checkout --no-overlay v1-baseline -- app
+          git status --short app
+      - name: Sobe o ambiente com a aplicação recebida
+        run: docker compose up -d --build --wait
+      - name: O gate reprova e lista os seis incidentes
+        run: |
+          set +e
+          make gate > gate-v1-baseline.log 2>&1
+          codigo=$?
+          set -e
+          grep -vE '^PASS ' gate-v1-baseline.log | tail -n 80
+          test "$codigo" -ne 0 || { echo "o gate aprovou a aplicação recebida"; exit 1; }
+          for incidente in INC-01 INC-02 INC-03 INC-04 INC-05 INC-06; do
+            grep -qE "^FAIL +.*\($incidente\)" gate-v1-baseline.log || { echo "o gate não listou $incidente"; exit 1; }
+          done
+      - name: Saída do gate
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: gate-v1-baseline-${{ github.run_id }}
+          path: gate-v1-baseline.log
+          if-no-files-found: warn
+
+  gate-app-parado:
+    name: Gate com a aplicação parada (deve reprovar por erro do avaliador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: gate
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Preparar o ambiente
+        run: cp .env.example .env
+      - name: Sobe o ambiente
+        run: docker compose up -d --build --wait
+      - name: Para a aplicação
+        run: docker compose stop app
+      - name: O gate reprova, e reprova por erro do avaliador
+        run: |
+          set +e
+          make gate > gate-app-parado.log 2>&1
+          codigo=$?
+          set -e
+          tail -n 40 gate-app-parado.log
+          test "$codigo" -ne 0 || { echo "o gate aprovou com a aplicação parada"; exit 1; }
+          grep -q "erro do avaliador" gate-app-parado.log || { echo "o gate não reportou erro do avaliador"; exit 1; }
+          ! grep -q "gate: APROVADO" gate-app-parado.log
+      - name: Saída do gate
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: gate-app-parado-${{ github.run_id }}
+          path: gate-app-parado.log
+          if-no-files-found: warn
