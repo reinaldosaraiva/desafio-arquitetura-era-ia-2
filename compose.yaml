@@ -57,6 +57,19 @@ services:
       jaeger:
         condition: service_started
 
+  # Suíte de avaliação e gate (evals/). Só sobe sob demanda: `make suite` / `make gate`.
+  evals:
+    build: ./evals
+    profiles: ["tools"]
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      EDGE_URL: ${EDGE_URL:-http://edge:80}
+      PROVIDER_URL: http://provider-fake:8090
+      HR_URL: http://hr-fake:8091
+      JAEGER_URL: http://jaeger:16686
+    volumes:
+      - ./evals/reports:/srv/evals/reports
+
   edge:
     image: nginx:1.27-alpine
     ports:

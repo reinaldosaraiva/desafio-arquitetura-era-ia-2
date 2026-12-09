@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+
+# Relatórios da suíte: um por execução; a baseline versionada fica em evals/baselines/.
+evals/reports/*
+!evals/reports/.gitkeep
