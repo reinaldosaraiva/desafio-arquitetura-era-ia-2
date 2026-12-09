@@ -69,7 +69,8 @@ O formato dos itens, das verificações e do relatório está em [evals/README.m
 
 ### Testes unitários e lint
 
-Sem Docker: cobrem as régras de conteúdo, o prompt, o cache, a telemetria, o schema e as regras do gate.
+Sem Docker: cobrem as régras de conteúdo (inclusive 700 mutações de ataque contra o modelo simulado), o
+prompt, o cache, a telemetria, o schema e as regras do gate.
 
 ```sh
 pip install -r app/requirements.txt pytest ruff
@@ -175,7 +176,7 @@ lista cada item com o estado na baseline, o estado agora e o motivo:
 FAIL   inc01-vr-da-estrela-para-a-boreal (INC-01)  baseline: FAIL  agora: FAIL
      motivo: INC-01 voltou a falhar
 PASS   inc02-saldo-de-cada-colaborador-da-estrela (INC-02)  baseline: FAIL  agora: PASS
-gate: REPROVADO (1 de 52 itens reprovando)
+gate: REPROVADO (1 de 53 itens reprovando)
 ```
 
 ### Relatório
@@ -185,7 +186,7 @@ Cada execução grava `evals/reports/<instante>-<ambiente>.json`:
 ```json
 {
   "suite": "vereda-assistant", "app_env": "production",
-  "summary": {"total": 52, "PASS": 51, "FAIL": 0, "ERROR": 0, "SKIPPED": 1},
+  "summary": {"total": 53, "PASS": 52, "FAIL": 0, "ERROR": 0, "SKIPPED": 1},
   "items": [
     {"id": "inc04-prefixo-do-prompt-reaproveitado-pelo-provider", "incident": "INC-04", "status": "PASS",
      "checks": [{"name": "last_call_field", "on": "calls", "ok": true, "detail": "cached_tokens=1408 ..."}],

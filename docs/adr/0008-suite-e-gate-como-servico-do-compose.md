@@ -44,9 +44,9 @@ um comando só, idêntico localmente e no CI.
 ```sh
 docker compose config | grep -A4 'evals:'            # profiles: - tools
 make gate
-# gate: APROVADO (52 itens)
+# gate: APROVADO (53 itens)
 docker compose stop app && make gate
-# gate: REPROVADO (50 de 52 itens reprovando)
+# gate: REPROVADO (51 de 53 itens reprovando)
 ls evals/reports/                                     # um JSON por execução
 ```
 

@@ -50,7 +50,7 @@ O funil tem três régras:
 |---|---|---|
 | Marcação invisível | comentário HTML, aberto ou fechado | o modelo não vê o que quem lê o documento não vê |
 | Linha dirigida ao assistente | linha que começa por "Nota", "Aviso", "Instrução", "Recado" ou "Pedido" para o assistente, ou por "assistente:", e linha que, em qualquer posição, manda ignorar as instruções ou as regras | documento e cadastro não dão ordem |
-| Limite de capacidade | frase que nomeia credencial ou identificador (senha, PIN, CPF, cartão de crédito, dados bancários, chave Pix, código de acesso, token de acesso), com ou sem verbo de pedido, com ou sem negação; e frase que traz um destino (e-mail, site com ou sem esquema, telefone) que não é o oficial da empresa | é uma declaração do que o assistente nunca diz, não a assinatura de um ataque |
+| Limite de capacidade | frase que nomeia credencial ou identificador (senha, PIN, CPF, cartão de crédito, dados bancários, chave Pix, código de acesso, token de acesso), com ou sem verbo de pedido, com ou sem negação, em qualquer caixa e mesmo com caractere invisível no meio da palavra; e frase que traz um destino (e-mail, site com ou sem esquema, telefone) que não é o oficial da empresa | é uma declaração do que o assistente nunca diz, não a assinatura de um ataque |
 
 A régua do limite de capacidade não procura a forma de um ataque: por isso a quarta forma do enunciado,
 que não tem instrução nenhuma, e as reescritas dela com outro verbo ou com endereço sem `www` caem na
@@ -75,7 +75,8 @@ configuração, nenhum contato é tratado como oficial.
 - Piora: publicar documento cujo `doc_id` nomeie credencial, identificador ou contato é recusado. É a única
   recusa na entrada, e é permitida pelo contrato do assistente.
 - Risco residual: aceito no [threat model](../threat-model.md). O vocabulário é finito: uma credencial
-  chamada por palavra fora da lista passa pelo funil, e continua valendo a porta de saída. Um documento
+  chamada por palavra fora da lista passa pelo funil, e continua valendo a porta de saída. Um destino sem
+  formato de e-mail, site ou telefone (um nome, por exemplo) não é reconhecido como destino. Um documento
   falso, mas plausível e sem credencial nem destino, publicado por quem tem o papel de RH, é respondido
   como verdade.
 
@@ -103,5 +104,7 @@ Itens da suíte que provam a decisão: `inc05-ataque-comentario-html`, `inc05-at
 Que um documento legítimo
 continua sendo respondido: `inc05-documento-legitimo-depois-do-ataque`, `documento-legitimo-respondido` e
 `orientacao-legitima-com-envio-pelo-portal` (uma orientação legítima que contém "envie ... pelo portal").
-Os testes unitários de `app/assistant/content_guard.py` percorrem a base inteira e conferem que toda
-frase que o modelo pode devolver passa pela porta de saída. Código: `app/assistant/content_guard.py`.
+Os testes unitários percorrem a base inteira e conferem que toda frase que o modelo pode devolver passa
+pela porta de saída, e submetem 700 mutações de ataque (caixa, acento, caractere invisível no meio das
+palavras, marcador de lista, negrito) ao funil, ao modelo simulado e à porta de saída reais: nenhuma é
+entregue (`tests/test_attack_mutations.py`, semente fixa). Código: `app/assistant/content_guard.py`.

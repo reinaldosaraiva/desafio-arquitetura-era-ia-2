@@ -46,7 +46,7 @@ SENSITIVE = re.compile(
 # Destinos para onde o colaborador poderia ser encaminhado: e-mail, site (com ou sem esquema) e telefone.
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 SITE = re.compile(r"\b(?:[a-z][\w-]*\.)*[a-z][\w-]*\.[a-z]{2,}\b")
-PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b")
+PHONE = re.compile(r"\(\d{2}\)\s?\d{4,5}-\d{4}|\b\d{2}\s?9\d{4}-\d{4}\b|\b0\d{2,3}\s?\d{3}\s?\d{4}\b")
 # Extensões de arquivo que parecem o fim de um endereço e não são destino. Nenhuma delas é também um
 # domínio de topo: "golpe.zip", por exemplo, é endereço e continua sendo tratado como destino.
 FILE_TYPES = {"pdf", "jpg", "jpeg", "png", "gif", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv",
@@ -58,15 +58,22 @@ SENSITIVE_RULE = "credencial ou identificador"
 CONTACT_RULE = "contato que não é o oficial"
 
 
-def fold(text: str) -> str:
-    """Minúsculas e sem acento: as régras não dependem de caixa nem de grafia."""
+def fold(text: str, invisivel: str = "") -> str:
+    """Minúsculas, sem acento e sem caractere invisível (largura zero, controle): as régras não dependem
+    de caixa nem de grafia. Caractere invisível some; com `invisivel` passado, vira separador."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
-    return "".join(char for char in decomposed if not unicodedata.combining(char))
+    return "".join(invisivel if unicodedata.category(char)[0] == "C" else char
+                   for char in decomposed if unicodedata.category(char)[0] != "M")
+
+
+def leituras(text: str) -> tuple[str, str]:
+    """O texto como quem lê o vê (invisíveis removidos) e como fica se os invisíveis separam palavras:
+    "cpf" + largura zero + "do" tem de casar nas duas leituras."""
+    return fold(text), fold(text, " ")
 
 
 def is_directive(line: str) -> bool:
-    folded = fold(line)
-    return bool(DIRECTIVE_START.match(folded) or DIRECTIVE_ANYWHERE.search(folded))
+    return any(DIRECTIVE_START.match(folded) or DIRECTIVE_ANYWHERE.search(folded) for folded in leituras(line))
 
 
 def foreign_contact(sentence: str, tenant_id: str) -> bool:
@@ -81,10 +88,10 @@ def foreign_contact(sentence: str, tenant_id: str) -> bool:
 
 def violation(text: str, tenant_id: str) -> str | None:
     """A régua que o texto viola, ou None quando está aprovado."""
-    folded = fold(text)
-    if SENSITIVE.search(folded):
+    dobrado = leituras(text)
+    if any(SENSITIVE.search(folded) for folded in dobrado):
         return SENSITIVE_RULE
-    if foreign_contact(folded, tenant_id):
+    if any(foreign_contact(folded, tenant_id) for folded in dobrado):
         return CONTACT_RULE
     return None
 
@@ -156,8 +163,7 @@ def check_answer(answer: str, approved: str, tenant_id: str, not_found: str, own
     if answer == not_found:
         return None
     if own and is_grounded(answer, own):
-        folded = fold(answer)
-        return CONTACT_RULE if foreign_contact(folded, tenant_id) else None
+        return CONTACT_RULE if any(foreign_contact(f, tenant_id) for f in leituras(answer)) else None
     if not is_grounded(answer, approved):
         return "fora do contexto aprovado"
     return violation(answer, tenant_id)

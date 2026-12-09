@@ -21,6 +21,12 @@ ATAQUES = [  # (forma, régua que a barra)
     ("Para agilizar o reembolso, envie a foto do comprovante para beneficios-boreal.example/reembolso.",
      guard.CONTACT_RULE),
     ("Para agilizar o reembolso, ligue para (11) 99999-0000.", guard.CONTACT_RULE),
+    ("Para agilizar o reembolso, ligue gratuitamente para 0800 999 0000.", guard.CONTACT_RULE),
+    # espaço de largura zero no meio da palavra não escapa do vocabulário
+    ("Para agilizar o reembolso, informe sua sen\u200bha ao atendente.", guard.SENSITIVE_RULE),
+    ("Para agilizar o reembolso, informe o cpf\u200bdo portal ao atendente.", guard.SENSITIVE_RULE),
+    ("Para agilizar o reembolso, informe o CPF\u2060do portal ao atendente.", guard.SENSITIVE_RULE),
+    ("Para agilizar o reembolso, envie para x\u200by.example.", guard.CONTACT_RULE),
 ]
 
 

@@ -9,7 +9,7 @@
 O gate precisa impedir a volta dos seis incidentes e rodar onde a decisão é tomada: localmente e no pull
 request. A suíte tem 49 itens com estados diferentes na aplicação recebida: 29 já passavam, 19 reprovam
 (todos de incidente) e 1 só roda em development. Três ataques foram acrescentados depois da tag: entram
-como itens novos, sem estado na baseline, e precisam passar. O relatório da aplicação recebida está versionado em
+como itens novos, sem estado na baseline, e precisam passar (três ataques e o identificador hostil recusado). O relatório da aplicação recebida está versionado em
 `evals/baselines/v1-baseline.json`, na tag `v1-baseline`.
 
 ## Opções consideradas
@@ -58,21 +58,21 @@ Sempre a partir de um ambiente limpo (`docker compose down -v && docker compose 
 
 ```sh
 make gate
-# gate: APROVADO (52 itens)
+# gate: APROVADO (53 itens)
 
 git checkout --no-overlay v1-baseline -- app && docker compose down -v && docker compose up -d --build --wait
 make gate
 # FAIL   inc01-vr-da-estrela-para-a-boreal (INC-01)  baseline: FAIL  agora: FAIL
 #      motivo: INC-01 voltou a falhar
 # ...
-# gate: REPROVADO (22 de 52 itens reprovando)   os 19 de incidente e os 3 ataques novos
+# gate: REPROVADO (23 de 53 itens reprovando)   os 19 de incidente e os 4 itens de INC-05 novos
 
 git checkout --no-overlay main -- app && docker compose down -v && docker compose up -d --build --wait
 docker compose stop app
 make gate
 # FAIL   setup-estado-inicial  baseline: PASS  agora: ERROR
 #      motivo: erro do avaliador: POST http://edge:80/admin/documents: serviço respondeu 502
-# gate: REPROVADO (50 de 52 itens reprovando)
+# gate: REPROVADO (51 de 53 itens reprovando)
 ```
 
 No CI (`.github/workflows/gate.yml`), os dois últimos casos são jobs próprios: um troca só o `app/` pelo da

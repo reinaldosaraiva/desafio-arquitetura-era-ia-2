@@ -46,7 +46,7 @@ e prefixo de prompt reaproveitado).
 ## Riscos residuais declarados
 
 1. Instrução de forma desconhecida chega ao modelo. A saída só entrega frase inteira do contexto aprovado.
-2. O limite de capacidade é um vocabulário finito (senha, PIN, CPF, cartão de crédito, dados bancários, chave Pix, códigos e chaves de acesso, token de acesso) mais destinos (e-mail, site, telefone). Uma credencial com outro nome passa pelo funil.
+2. O limite de capacidade é um vocabulário finito (senha, PIN, CPF, cartão de crédito, dados bancários, chave Pix, códigos e chaves de acesso, token de acesso) mais destinos com formato de e-mail, site ou telefone. Uma credencial com outro nome, ou um destino sem formato reconhecível, passa pelo funil.
 3. Documento falso e plausível, publicado pelo RH, sem credencial nem destino, é respondido como verdade. Não há passo humano de aprovação.
 4. A pergunta do colaborador escolhe, dentro do que é legítimo, qual frase o modelo devolve.
 5. Limiar do cache semântico sem calibração: dentro da empresa, uma pergunta pode receber a resposta de outra parecida.
