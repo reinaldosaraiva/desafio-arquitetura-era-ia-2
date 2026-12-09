@@ -1,10 +1,15 @@
-"""Montagem das mensagens enviadas ao modelo."""
+"""Montagem das mensagens enviadas ao modelo, na ordem de estabilidade: instruções fixas primeiro,
+dados da requisição depois. O provider faz cache de prompt por prefixo, então tudo o que muda a cada
+chamada (pergunta, data e hora, contexto) vem depois do que nunca muda."""
 
 from datetime import datetime, timedelta, timezone
 
-from . import config
+from . import config, content_guard
 
 BRT = timezone(timedelta(hours=-3))
+
+# A resposta quando o contexto não responde: é a única resposta aceita que não é trecho do contexto.
+NOT_FOUND = "Não encontrei essa informação nos documentos da sua empresa."
 
 MANUAL = """Você é o assistente de RH e benefícios da plataforma Vereda RH. Você atende colaboradores das empresas clientes da plataforma, respondendo dúvidas sobre as políticas de RH da empresa em que o colaborador trabalha e sobre a situação do próprio colaborador (saldo de férias, benefícios ativos e dados cadastrais).
 
@@ -64,13 +69,18 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 
 
 def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    """Instruções fixas: idênticas em toda chamada, para o cache de prompt do provider casar o prefixo."""
+    return MANUAL
+
+
+def now() -> str:
+    return datetime.now(BRT).isoformat(timespec="seconds")
 
 
 def employee_block(employee: dict) -> str:
+    """Os dados do colaborador vindos do sistema de RH. O rótulo [source: ...] é posto por build_messages,
+    como em qualquer outra origem: cadastro é dado, não instrução."""
     return (
-        "[source: colaborador]\n"
         f"Nome: {employee['name']}\n"
         f"CPF: {employee['cpf']}\n"
         f"Salário: {employee['salary']}\n"
@@ -79,16 +89,29 @@ def employee_block(employee: dict) -> str:
     )
 
 
-def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: dict | None) -> list[dict]:
-    blocks = []
-    if employee is not None:
-        blocks.append(employee_block(employee))
-    for c in chunks:
-        blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
+def build_messages(tenant_id: str, question: str, chunks: list[dict],
+                   employee: dict | None) -> tuple[list[dict], str, list[str]]:
+    """As mensagens, o contexto aprovado (para conferir a resposta) e as regras que o conteúdo acionou.
+
+    A pergunta é uma linha só: dado não pode montar o formato da mensagem. Todo texto que entra no
+    contexto, venha de um documento ou do cadastro, passa pelo mesmo funel antes de o modelo vê-lo.
+    """
+    question = " ".join(question.split())
+    sources = [("colaborador", employee_block(employee))] if employee is not None else []
+    sources += [(chunk["doc_id"], chunk["content"]) for chunk in chunks]
+    blocks, approved, rules = [], [], []
+    for source, text in sources:
+        clean, triggered = content_guard.sanitize(text, tenant_id)
+        rules += triggered
+        if clean.strip():
+            blocks.append(f"[source: {source}]\n{clean.strip()}\n")
+            approved.append(clean)
     user = (
         "TASK: answer\n"
         f"QUESTION: {question}\n"
+        f"DATA E HORA: {now()}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
-    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system_prompt()}, {"role": "user", "content": user}], \
+        "\n".join(approved), rules

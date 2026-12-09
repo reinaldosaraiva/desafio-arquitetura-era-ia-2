@@ -1,5 +1,7 @@
+import json
 import os
 
+# production (padrão) ou development. Decide também o que a telemetria captura (telemetry.CONTENT).
 APP_ENV = os.environ.get("APP_ENV", "production")
 
 PROVIDER_BASE_URL = os.environ.get("PROVIDER_BASE_URL", "http://provider-fake:8090/openai/v1")
@@ -17,7 +19,12 @@ RETRIEVAL_TOP_K = int(os.environ.get("RETRIEVAL_TOP_K", "4"))
 CHUNK_MAX_CHARS = 1200
 
 OTEL_SERVICE_NAME = os.environ.get("OTEL_SERVICE_NAME", "vereda-assistant")
-OTEL_EXPORTER_OTLP_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318")
+# A aplicação só conhece o Collector; o destino final (Jaeger) e a redação são decisão dele.
+OTEL_EXPORTER_OTLP_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
+
+# Contatos oficiais de cada empresa (domínios de e-mail e de site que uma resposta pode citar), em JSON:
+# {"boreal": ["metalurgicaboreal.com.br"]}. Sem configuração, nenhum contato é tratado como oficial.
+OFFICIAL_CONTACT_DOMAINS: dict[str, list[str]] = json.loads(os.environ.get("OFFICIAL_CONTACT_DOMAINS", "{}"))
 
 TENANT_NAMES = {
     "estrela": "Padaria Estrela",
