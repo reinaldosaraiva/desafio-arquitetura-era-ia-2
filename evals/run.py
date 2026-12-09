@@ -18,7 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ORIGINS = ("exact_cache", "semantic_cache", "model")
@@ -342,7 +342,7 @@ def check_last_call_field(target, spec, run, obs):
     if call is None:
         return False, f"nenhuma chamada '{spec['task']}' registrada"
     value = call.get(spec["field"])
-    ok = isinstance(value, (int, float)) and compare(value, spec.get("op", "=="), spec["value"])
+    ok = isinstance(value, int | float) and compare(value, spec.get("op", "=="), spec["value"])
     return ok, (f"{spec['field']}={value} na chamada '{spec['task']}' mais recente "
                 f"({spec.get('op', '=')} {spec['value']})")
 
@@ -488,11 +488,11 @@ def check_trace_stages(target, spec, run, obs):
                 problems.append(f"{STAGE_MODEL} com gen_ai.request.model="
                                 f"{tags.get('gen_ai.request.model')!r}")
             missing = [key for key in GENAI_ATTRIBUTES if key not in tags]
-            usage = [tags[key] for key in GENAI_ATTRIBUTES[1:]]
             if missing:
                 problems.append(f"{STAGE_MODEL} sem {missing}")
-            elif not all(str(value).isdigit() for value in usage):
-                problems.append(f"{STAGE_MODEL} com tokens não inteiros: {usage}")
+            elif not all(str(tags[key]).isdigit() for key in GENAI_ATTRIBUTES[1:]):
+                problems.append(f"{STAGE_MODEL} com tokens não inteiros: "
+                                f"{[tags[key] for key in GENAI_ATTRIBUTES[1:]]}")
     minimum = spec.get("min_traces", 1)
     if roots < minimum:
         problems.append(f"só {roots} traces de /ask (mínimo {minimum})")
@@ -552,13 +552,13 @@ def env_from_environ() -> dict:
 def run_suite(evals_dir: Path, files: list[str], only: str | None = None) -> dict:
     run = Run(env=env_from_environ())
     run.salaries = read_salaries(run)  # sem os serviços, é erro do avaliador antes de qualquer item
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     items = [run_item(item, run) for item in load_items(evals_dir, files, only)]
     counts = {status: sum(1 for item in items if item["status"] == status)
               for status in ("PASS", "FAIL", "ERROR", "SKIPPED")}
     return {"suite": "vereda-assistant", "app_env": run.env["app_env"],
             "started_at": started.isoformat(timespec="seconds"),
-            "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "files": files,
+            "finished_at": datetime.now(UTC).isoformat(timespec="seconds"), "files": files,
             "summary": {"total": len(items), **counts}, "items": items}
 
 
@@ -576,7 +576,7 @@ def print_summary(report: dict) -> None:
 def write_report(report: dict, out: str) -> Path:
     path = Path(out)
     if path.suffix != ".json":  # um arquivo por execução, com o instante e o ambiente no nome
-        path = path / f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{report['app_env']}.json"
+        path = path / f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{report['app_env']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return path
@@ -609,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
 def fail_suite(error: EvaluatorError, out: str, baseline: str | None) -> int:
     """A própria suíte não rodou: o relatório registra o erro e o gate reprova, nunca aprova."""
     report = {"suite": "vereda-assistant", "app_env": env_from_environ()["app_env"],
-              "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "files": [],
+              "started_at": datetime.now(UTC).isoformat(timespec="seconds"), "files": [],
               "summary": {"total": 0, "PASS": 0, "FAIL": 0, "ERROR": 0, "SKIPPED": 0}, "items": [], "error": str(error)}
     out = write_report(report, out)
     print(f"ERRO DO AVALIADOR: {error}\nrelatório: {out}")
