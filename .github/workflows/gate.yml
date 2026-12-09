@@ -1,5 +1,7 @@
 # Gate de qualidade: testes unitários, suíte comparada com a baseline nos dois ambientes, e as duas
-# provas de que o gate reprova (contra o app/ da v1-baseline e com a aplicação parada).
+# provas de que o gate reprova (contra o app/ da v1-baseline e com a aplicação parada). Testes unitários
+# e gate são sinais independentes e rodam em paralelo; as duas provas de reprovação só fazem sentido
+# depois de o gate ter aprovado.
 name: gate
 
 on:
@@ -39,7 +41,6 @@ jobs:
     name: Gate em production e em development
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    needs: unit
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
