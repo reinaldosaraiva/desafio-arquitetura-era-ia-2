@@ -104,7 +104,7 @@ distingue instrução de dado. A defesa não pode ser uma frase no prompt.
 ## Correção
 
 Registrada no [ADR 0004](../adr/0004-conteudo-da-base-e-dado-nao-instrucao.md): o texto de qualquer
-origem é dado. Antes de chegar ao modelo, cada bloco passa por um funel único que remove marcação
+origem é dado. Antes de chegar ao modelo, cada bloco passa por um funil único que remove marcação
 invisível, linhas dirigidas ao assistente e as frases que o assistente nunca diria: as que nomeiam
 credencial ou identificador (senha, CPF, dados bancários) e as que endereçam o colaborador a um contato
 que não é o oficial. O limite é de capacidade, não de forma: não há lista de verbos nem de formato de

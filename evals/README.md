@@ -109,7 +109,7 @@ maiúsculas.
 {
   "suite": "vereda-assistant", "app_env": "production",
   "started_at": "...", "finished_at": "...", "files": ["setup.jsonl", "..."],
-  "summary": {"total": 47, "PASS": 29, "FAIL": 17, "ERROR": 0, "SKIPPED": 1},
+  "summary": {"total": 49, "PASS": 29, "FAIL": 19, "ERROR": 0, "SKIPPED": 1},
   "items": [
     {"id": "inc04-...", "file": "incidents.jsonl", "incident": "INC-04", "status": "FAIL",
      "checks": [{"name": "last_call_field", "on": "calls", "ok": false, "detail": "cached_tokens=0 ..."}],

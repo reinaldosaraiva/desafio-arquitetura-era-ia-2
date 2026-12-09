@@ -54,7 +54,7 @@ def chunk(title: str, content: str) -> list[str]:
 
 
 def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
-    # O título volta ao colaborador em toda resposta que cita o documento: passa pelo mesmo funel.
+    # O título volta ao colaborador em toda resposta que cita o documento: passa pelo mesmo funil.
     title = content_guard.sanitize_value(title, tenant_id)[0] or doc_id
     with db.connect() as conn:
         conn.execute(
@@ -116,7 +116,7 @@ def reindex(tenant_id: str) -> dict:
         for doc_id, title, content, doc_hash in changed:  # só o que mudou é vetorizado de novo
             approved, _ = content_guard.sanitize(content, tenant_id)
             pieces = chunk(title, approved)
-            vectors = llm.embed(pieces) if pieces else []  # documento que o funel esvaziou não tem o que vetorizar
+            vectors = llm.embed(pieces) if pieces else []  # documento que o funil esvaziou não tem o que vetorizar
             rebuilt.append((doc_id, doc_hash, title, list(zip(pieces, vectors, strict=True))))
         if rebuilt or removed:
             with db.connect() as conn, conn.transaction():

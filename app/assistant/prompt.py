@@ -80,7 +80,7 @@ def now() -> str:
 def employee_block(employee: dict, tenant_id: str) -> tuple[str, list[str]]:
     """Os dados do colaborador vindos do sistema de RH, para a pergunta dele.
 
-    O texto livre (nome, benefícios) passa pelo funel como qualquer outro texto: cadastro também é dado.
+    O texto livre (nome, benefícios) passa pelo funil como qualquer outro texto: cadastro também é dado.
     CPF, salário e saldo são campos estruturados de quem perguntou; é o único dado sensível que pode ser
     repetido na resposta.
     """
@@ -107,7 +107,7 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict],
     regras que o conteúdo acionou.
 
     A pergunta é uma linha só: dado não pode montar o formato da mensagem. Todo texto que entra no
-    contexto passa pelo funel antes de o modelo vê-lo; o cadastro volta separado porque, nele, o CPF e o
+    contexto passa pelo funil antes de o modelo vê-lo; o cadastro volta separado porque, nele, o CPF e o
     salário são dados de quem perguntou.
     """
     question = " ".join(question.split())

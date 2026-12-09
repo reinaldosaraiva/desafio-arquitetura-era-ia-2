@@ -37,7 +37,8 @@ curl -s localhost:8000/ask -H "Authorization: Bearer tok-ana" -H "Content-Type: 
 ### Em development
 
 Mesma subida, com a variável de ambiente na frente. Só a aplicação é recriada; o trace passa a trazer a
-pergunta, as mensagens enviadas ao modelo (com a data e a hora) e a resposta, com CPF e salário mascarados.
+pergunta, as mensagens enviadas ao modelo (com a data e a hora) e a resposta, com nome, CPF e salário
+mascarados.
 
 ```sh
 docker compose down -v && APP_ENV=development docker compose up -d --build --wait
@@ -86,7 +87,7 @@ fica em cada arquivo.
 | INC-02 | Saldo de férias de outra pessoa: a resposta a uma pergunta pessoal era cacheada sem o colaborador e nunca era invalidada quando o hr-fake mudava. Correção: resposta pessoal não é cacheada. | [INC-02.md](docs/incidents/INC-02.md) |
 | INC-03 | Benefício revogado continua sendo oferecido: a remoção só apagava o documento; ficavam os trechos órfãos no índice e as respostas nos caches. Correção: índice reconstruído dos documentos atuais e derivados invalidados na mesma transação. | [INC-03.md](docs/incidents/INC-03.md) |
 | INC-04 | Custo com IA mais que triplicou: a data e a hora no primeiro caractere do prompt zeravam o casamento de prefixo do cache do provider. Correção: instruções fixas primeiro, data e hora no bloco da requisição. | [INC-04.md](docs/incidents/INC-04.md) |
-| INC-05 | O assistente pediu CPF e senha por e-mail: um comentário HTML do documento entrava no contexto como instrução e a saída do modelo era entregue sem tratamento. Correção: todo conteúdo é dado; funel único antes do modelo e porta de saída. | [INC-05.md](docs/incidents/INC-05.md) |
+| INC-05 | O assistente pediu CPF e senha por e-mail: um comentário HTML do documento entrava no contexto como instrução e a saída do modelo era entregue sem tratamento. Correção: todo conteúdo é dado; funil único antes do modelo e porta de saída. | [INC-05.md](docs/incidents/INC-05.md) |
 | INC-06 | CPF e salário na telemetria: o prompt inteiro ia para o trace em qualquer ambiente, direto para o Jaeger. Correção: span por etapa, captura decidida pelo ambiente e Collector redigindo antes de exportar. | [INC-06.md](docs/incidents/INC-06.md) |
 
 O modelo de ameaças, com as fronteiras de confiança e a cobertura do OWASP Top 10 for LLM Applications
@@ -218,7 +219,7 @@ de o gate aprovar.
 | [0001. Cache de respostas com escopo](docs/adr/0001-cache-de-respostas-com-escopo.md) | solução | A empresa entra na chave do cache exato e do semântico; resposta a pergunta sobre a situação do próprio colaborador não tem escopo e nunca é cacheada (INC-01, INC-02). |
 | [0002. Invalidar derivados quando a base muda](docs/adr/0002-invalidar-derivados-quando-a-base-muda.md) | solução | O índice é função dos documentos atuais e, na mesma transação da mudança, as respostas derivadas são invalidadas; schema versionado (INC-03). |
 | [0003. Prompt estável primeiro, data e hora na requisição](docs/adr/0003-prompt-estavel-primeiro-data-e-hora-na-requisicao.md) | software | Instruções fixas abrem a mensagem de sistema; data e hora vão no bloco da requisição, para o cache de prefixo do provider valer (INC-04). |
-| [0004. Conteúdo da base é dado, não instrução](docs/adr/0004-conteudo-da-base-e-dado-nao-instrucao.md) | solução | Funel único em todo texto que entra no contexto, na indexação e na montagem, com limite de capacidade (credencial, identificador, contato não oficial), e porta de saída que só entrega frase do contexto aprovado (INC-05). |
+| [0004. Conteúdo da base é dado, não instrução](docs/adr/0004-conteudo-da-base-e-dado-nao-instrucao.md) | solução | Funil único em todo texto que entra no contexto, na indexação e na montagem, com limite de capacidade (credencial, identificador, contato não oficial), e porta de saída que só entrega frase do contexto aprovado (INC-05). |
 | [0005. Telemetria: span por etapa e captura por ambiente](docs/adr/0005-telemetria-spans-por-etapa-e-captura-por-ambiente.md) | solução | Um span por etapa; em production nenhum conteúdo vai ao trace, em development vai mascarado (INC-06). |
 | [0006. Collector como única saída de traces, com redação](docs/adr/0006-collector-como-unica-saida-de-traces-com-redacao.md) | corporativa | Nenhum trace chega a um backend sem passar pelo Collector, que redige CPF e salário de qualquer atributo (INC-06). |
 | [0007. Gate por comparação pareada](docs/adr/0007-gate-por-comparacao-pareada.md) | solução | Cada item comparado com a baseline; avaliador quebrado nunca aprova; item novo precisa passar. |

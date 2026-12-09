@@ -129,7 +129,7 @@ def plain(text: str) -> str:
 def is_grounded(answer: str, approved: str) -> bool:
     """A resposta é uma ou mais frases inteiras e consecutivas de uma linha do contexto aprovado.
 
-    Não basta ser um pedaço de linha: uma instrução que escapasse do funel seria repetida pelo modelo
+    Não basta ser um pedaço de linha: uma instrução que escapasse do funil seria repetida pelo modelo
     como fragmento da própria linha, e fragmento não é fato do documento.
     """
     needle = plain(answer)

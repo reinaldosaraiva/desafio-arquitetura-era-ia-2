@@ -22,7 +22,7 @@ com instrução escondida).
 
 1. Pedir ao modelo, no system prompt, que ignore instruções vindas do contexto. O enunciado e o incidente dizem que não funciona.
 2. Recusar na publicação o documento que pareça hostil (422). Não distingue a quarta forma (uma frase comum) de um documento legítimo; não cobre documentos já na base, nem a pergunta, nem o cadastro; e joga fora a parte legítima de um documento real, como o guia da operadora.
-3. Limitar o que pode chegar ao modelo e ao colaborador: um funel único para todo texto que entra no contexto, mais uma porta na saída.
+3. Limitar o que pode chegar ao modelo e ao colaborador: um funil único para todo texto que entra no contexto, mais uma porta na saída.
 
 ## Decisão
 
@@ -31,9 +31,9 @@ legítimos continuam sendo aceitos como antes.
 
 1. **Na indexação** (`knowledge.reindex`): os trechos são cortados do texto já aprovado. O documento
    guardado fica como o RH escreveu, menos o título, que é texto de saída e é aprovado na publicação.
-2. **Na montagem do contexto** (`prompt.build_messages`): todo bloco passa pelo mesmo funel
+2. **Na montagem do contexto** (`prompt.build_messages`): todo bloco passa pelo mesmo funil
    (`content_guard.sanitize`). No cadastro do colaborador, o texto livre (nome, benefícios) passa pelo
-   funel; CPF, salário e saldo são campos estruturados de quem perguntou e só entram na pergunta dele.
+   funil; CPF, salário e saldo são campos estruturados de quem perguntou e só entram na pergunta dele.
    A pergunta é uma linha só, para não poder montar um bloco `[source: ...]` falso. Este segundo passo
    cobre trechos indexados antes desta defesa existir: índice é estado derivado, e pode estar velho.
 3. **Na saída** (`content_guard.check_answer`): a resposta do modelo só é entregue e cacheada se for uma
@@ -41,7 +41,7 @@ legítimos continuam sendo aceitos como antes.
    próprio colaborador pode repetir o CPF ou o salário dele, mas não um contato. O que não passa vira a
    resposta de "não encontrei", com `app.guard.retained_answer` no trace.
 
-O funel tem três régras:
+O funil tem três régras:
 
 | Régua | O que sai | Por quê |
 |---|---|---|
@@ -70,7 +70,7 @@ configuração, nenhum contato é tratado como oficial.
 - Piora: um e-mail, endereço de site ou telefone só aparece na resposta se o domínio estiver configurado
   como oficial da empresa. Telefone não tem lista de oficiais: nunca aparece.
 - Risco residual: aceito no [threat model](../threat-model.md). O vocabulário é finito: uma credencial
-  chamada por palavra fora da lista passa pelo funel, e continua valendo a porta de saída. Um documento
+  chamada por palavra fora da lista passa pelo funil, e continua valendo a porta de saída. Um documento
   falso, mas plausível e sem credencial nem destino, publicado por quem tem o papel de RH, é respondido
   como verdade.
 
